@@ -1,0 +1,22 @@
+spring:
+  config:
+    import: "optional:file:../.env[.properties],optional:file:.env[.properties]"
+  application:
+    name: onboarding-service
+
+# ============================================================
+# Camunda 8 Cloud (SaaS) Configuration
+# ============================================================
+camunda:
+  client:
+    cloud:
+      cluster-id: ${CAMUNDA_CLUSTER_ID:}
+      region: ${CAMUNDA_REGION:}
+    auth:
+      client-id: ${CAMUNDA_CLIENT_ID:}
+      client-secret: ${CAMUNDA_CLIENT_SECRET:}
+    deployment:
+      enabled: ${BPMN_DEPLOYMENT_ENABLED:true}
+
+# Kafka / server and other settings are inherited from application.yml or application-local.yml
+# This profile assumes Camunda Cloud (SaaS). Do NOT store secrets in git; use environment variables or a secret manager.

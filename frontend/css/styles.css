@@ -1,0 +1,536 @@
+/* ============================================================
+   Northbridge Bank - Onboarding Frontend Styles
+   ============================================================ */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+   scroll-behavior: smooth;
+}
+
+body {
+   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+   background-color: #f5f5f5;
+   color: #333;
+   line-height: 1.6;
+}
+
+a {
+   color: inherit;
+   text-decoration: none;
+}
+
+button,
+input,
+textarea {
+   font: inherit;
+}
+
+/* ============================================================
+   Navbar / Header
+   ============================================================ */
+
+.site-header {
+   background-color: #1a3a52;
+    color: white;
+   box-shadow: 0 2px 8px rgba(17, 29, 37, 0.12);
+}
+
+.header-inner {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   min-height: 76px;
+   gap: 1rem;
+}
+
+.brand {
+   display: inline-flex;
+   align-items: center;
+   gap: 0.75rem;
+   color: #f5d36d;
+   font-weight: 700;
+   font-size: 1.3rem;
+   letter-spacing: 0.02em;
+}
+
+.brand-mark {
+   display: inline-flex;
+   width: 2rem;
+   height: 2rem;
+   border-radius: 50%;
+   align-items: center;
+   justify-content: center;
+   background: rgba(245, 211, 109, 0.18);
+   border: 1px solid rgba(245, 211, 109, 0.45);
+   color: #f5d36d;
+   font-weight: 800;
+}
+
+.header-nav {
+   display: flex;
+   align-items: center;
+   gap: 1rem;
+   flex-wrap: wrap;
+}
+
+.header-nav > a,
+.header-nav > button {
+   color: white;
+   text-decoration: none;
+   font-weight: 600;
+}
+
+.header-nav > a:hover {
+   color: #d4af37;
+}
+
+.btn-logout,
+.btn {
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   border-radius: 6px;
+   border: none;
+   padding: 0.75rem 1.2rem;
+   line-height: 1;
+   font-weight: 700;
+   cursor: pointer;
+   transition: transform 0.2s ease, background-color 0.2s ease, opacity 0.2s ease;
+}
+
+.btn:hover,
+.btn-logout:hover {
+   transform: translateY(-1px);
+}
+
+.btn-primary {
+   background-color: #d4af37;
+   color: #1a3a52;
+}
+
+.btn-primary:hover {
+   background-color: #e5c85c;
+}
+
+.btn-secondary {
+   background-color: rgba(255, 255, 255, 0.08);
+   color: white;
+   border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.btn-secondary:hover {
+   background-color: rgba(255, 255, 255, 0.14);
+}
+
+.btn-link {
+   padding-left: 0.5rem;
+   padding-right: 0.5rem;
+}
+
+.btn-ghost {
+   background-color: transparent;
+   border: 1px solid rgba(255, 255, 255, 0.3);
+   color: white;
+}
+
+.btn-ghost:hover {
+   background-color: rgba(255, 255, 255, 0.04);
+}
+
+/* ============================================================
+   Container & Layout
+   ============================================================ */
+
+.container {
+   width: min(1120px, calc(100% - 2rem));
+   margin: 0 auto;
+}
+
+.section {
+   padding: 5rem 0;
+}
+
+h1 {
+    color: #1a3a52;
+    margin-bottom: 1.5rem;
+    border-bottom: 3px solid #d4af37;
+    padding-bottom: 0.5rem;
+}
+
+.hero {
+   padding: 4.5rem 0 3.5rem;
+   background: linear-gradient(180deg, #f6f9fc 0%, #edf3f7 100%);
+}
+
+.hero-grid {
+   display: grid;
+   grid-template-columns: 1.4fr 0.9fr;
+   gap: 2rem;
+   align-items: center;
+}
+
+.hero-copy {
+   max-width: 620px;
+}
+
+.eyebrow {
+   margin-bottom: 1rem;
+   color: #1a3a52;
+   font-size: 0.8rem;
+   letter-spacing: 0.12em;
+   font-weight: 700;
+   text-transform: uppercase;
+}
+
+.hero h1 {
+   border-bottom: none;
+   font-size: clamp(2.5rem, 5vw, 4rem);
+   line-height: 1.1;
+   color: #132a3d;
+   margin-bottom: 1rem;
+   padding-bottom: 0;
+}
+
+.hero-text {
+   color: #4a5865;
+   font-size: 1.08rem;
+   max-width: 540px;
+}
+
+.cta-row {
+   display: flex;
+   gap: 1rem;
+   margin-top: 2rem;
+   flex-wrap: wrap;
+}
+
+.hero-card {
+   background: white;
+   border-radius: 18px;
+   padding: 1.5rem;
+   box-shadow: 0 18px 45px rgba(26, 58, 82, 0.08);
+   border: 1px solid rgba(26, 58, 82, 0.08);
+}
+
+.hero-card-top {
+   display: flex;
+   justify-content: space-between;
+   align-items: center;
+   gap: 1rem;
+   margin-bottom: 1rem;
+}
+
+.card-label {
+   font-size: 0.82rem;
+   text-transform: uppercase;
+   letter-spacing: 0.08em;
+   color: #65727d;
+   font-weight: 700;
+}
+
+.feature-list {
+   list-style: none;
+   display: grid;
+   gap: 0.85rem;
+   margin-top: 1rem;
+   color: #33414f;
+}
+
+.feature-list li {
+   display: flex;
+   align-items: center;
+   gap: 0.7rem;
+}
+
+.feature-list li::before {
+   content: "✓";
+   display: inline-flex;
+   width: 1.3rem;
+   height: 1.3rem;
+   border-radius: 50%;
+   background-color: #eaf4ed;
+   color: #2a8a47;
+   align-items: center;
+   justify-content: center;
+   font-weight: 800;
+}
+
+.section-heading {
+   text-align: center;
+   margin-bottom: 2.25rem;
+}
+
+.section-heading h2 {
+   color: #132a3d;
+   font-size: clamp(2rem, 4vw, 2.7rem);
+}
+
+.steps-grid {
+   display: grid;
+   grid-template-columns: repeat(4, minmax(0, 1fr));
+   gap: 1.2rem;
+}
+
+.step-card {
+   background: #fff;
+   border-radius: 16px;
+   border: 1px solid rgba(26, 58, 82, 0.08);
+   box-shadow: 0 12px 30px rgba(26, 58, 82, 0.06);
+   padding: 1.5rem 1.25rem;
+}
+
+.step-number {
+   display: inline-block;
+   width: auto;
+   height: auto;
+   border-radius: 0;
+   background: transparent;
+   color: #2f9d7d; /* project green */
+   align-items: initial;
+   justify-content: initial;
+   font-weight: 700;
+   margin-bottom: 0.25rem;
+   padding: 0 0.5rem 0 0;
+   font-size: 1.15rem;
+}
+
+.step-card h3 {
+   color: #132a3d;
+   margin-bottom: 0.5rem;
+}
+
+.step-card p {
+   color: #556271;
+}
+
+.site-footer {
+   border-top: 1px solid rgba(26, 58, 82, 0.1);
+   background: #f3f5f7;
+   padding: 1.5rem 0;
+}
+
+.footer-inner {
+   display: flex;
+   justify-content: space-between;
+   gap: 1rem;
+   flex-wrap: wrap;
+   color: #526070;
+}
+
+/* ============================================================
+   Forms
+   ============================================================ */
+
+form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+fieldset {
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 1rem;
+    background-color: #fafafa;
+}
+
+legend {
+    color: #1a3a52;
+    font-weight: bold;
+    padding: 0 0.5rem;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+label {
+    font-weight: 500;
+    color: #333;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="date"],
+input[type="number"],
+textarea {
+    padding: 0.75rem;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 1rem;
+    transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+input[type="text"]:focus,
+input[type="email"]:focus,
+input[type="password"]:focus,
+input[type="date"]:focus,
+input[type="number"]:focus,
+textarea:focus {
+    outline: none;
+    border-color: #d4af37;
+    box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.2);
+}
+
+textarea {
+    resize: vertical;
+    min-height: 100px;
+}
+
+input[type="checkbox"] {
+    margin-right: 0.5rem;
+    cursor: pointer;
+}
+
+/* ============================================================
+   Buttons
+   ============================================================ */
+
+.btn {
+    background-color: #1a3a52;
+    color: white;
+    border: none;
+    padding: 0.75rem 1.5rem;
+    border-radius: 4px;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background-color 0.3s, transform 0.2s;
+}
+
+.btn:hover {
+    background-color: #0f2439;
+    transform: translateY(-2px);
+}
+
+.btn:active {
+    transform: translateY(0);
+}
+
+.btn-secondary {
+    background-color: #d4af37;
+    color: #1a3a52;
+}
+
+.btn-secondary:hover {
+    background-color: #e8c547;
+}
+
+/* ============================================================
+   Status / Timeline
+   ============================================================ */
+
+.timeline {
+    position: relative;
+    padding: 2rem 0;
+}
+
+.timeline-item {
+    display: flex;
+    gap: 2rem;
+    margin-bottom: 2rem;
+    position: relative;
+}
+
+.timeline-marker {
+    width: 40px;
+    height: 40px;
+    background-color: #d4af37;
+    border: 3px solid #1a3a52;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    color: #1a3a52;
+    flex-shrink: 0;
+}
+
+.timeline-marker.completed {
+    background-color: #1a3a52;
+    color: white;
+}
+
+.timeline-content {
+    flex: 1;
+    padding-top: 0.5rem;
+}
+
+.timeline-content h3 {
+    color: #1a3a52;
+    margin-bottom: 0.5rem;
+}
+
+.timeline-content p {
+    color: #666;
+    font-size: 0.9rem;
+}
+
+/* ============================================================
+   Alerts & Messages
+   ============================================================ */
+
+.alert {
+    padding: 1rem;
+    border-radius: 4px;
+    margin-bottom: 1rem;
+}
+
+.alert-success {
+    background-color: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+}
+
+.alert-error {
+    background-color: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+}
+
+.alert-info {
+    background-color: #d1ecf1;
+    color: #0c5460;
+    border: 1px solid #bee5eb;
+}
+
+/* ============================================================
+   Responsive Design
+   ============================================================ */
+
+@media (max-width: 768px) {
+    .container {
+        margin: 1rem;
+        padding: 1rem;
+    }
+
+    .navbar {
+        flex-direction: column;
+        gap: 1rem;
+        padding: 1rem;
+    }
+
+    .navbar-menu {
+        flex-wrap: wrap;
+        gap: 1rem;
+        justify-content: center;
+    }
+
+    .timeline-item {
+        gap: 1rem;
+    }
+
+    fieldset {
+        padding: 0.75rem;
+    }
+}
+

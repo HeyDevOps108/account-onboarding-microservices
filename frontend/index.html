@@ -1,0 +1,134 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Northbridge Bank | Current Account</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="index.html" class="brand" aria-label="Northbridge Bank home">
+                <span class="brand-mark">N</span>
+                <span>Northbridge Bank</span>
+            </a>
+
+            <nav class="header-nav" aria-label="Main navigation">
+                <a href="index.html">Overview</a>
+                <a href="status.html">Progress tracking</a>
+                <a id="nav-login" href="login.html" class="btn btn-link">Log In</a>
+                <a id="nav-register" href="register.html" class="btn btn-primary">Apply</a>
+                <button id="nav-logout" type="button" class="btn btn-ghost hidden">Log Out</button>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <section class="hero">
+            <div class="container hero-grid">
+                <div class="hero-copy">
+                    <p class="eyebrow">Modern banking for everyday life</p>
+                    <h1>Open your current account online in minutes.</h1>
+                    <p class="hero-text">
+                        Apply from anywhere, get a personalised offer, sign digitally, and have your account activated without the paperwork.
+                    </p>
+                    <div class="cta-row">
+                        <a id="hero-cta" href="register.html" class="btn btn-primary">Apply</a>
+                        <a href="login.html" class="btn btn-secondary">Log In</a>
+                    </div>
+                </div>
+
+                <div class="hero-card" aria-label="Account opening summary card">
+                    <div class="hero-card-top">
+                        <span class="card-label">Current account</span>
+                        <span class="status-badge badge-approved">Ready</span>
+                    </div>
+                    <h2>Simple from start to finish</h2>
+                    <ul class="feature-list">
+                        <li>Apply in a few minutes</li>
+                        <li>Receive an offer overview</li>
+                        <li>Sign digitally</li>
+                        <li>Account activation</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <section class="section how-it-works">
+            <div class="container">
+                <div class="section-heading">
+                    <p class="eyebrow">How it works</p>
+                    <h2>Apply, review, sign, and activate</h2>
+                </div>
+
+                <div class="steps-grid">
+                    <article class="step-card">
+                        <div class="step-number">1</div>
+                        <h3>Apply</h3>
+                        <p>Submit your current account application online with your details.</p>
+                    </article>
+                    <article class="step-card">
+                        <div class="step-number">2</div>
+                        <h3>Get your offer</h3>
+                        <p>We review your application and share a personalised offer when ready.</p>
+                    </article>
+                    <article class="step-card">
+                        <div class="step-number">3</div>
+                        <h3>Sign digitally</h3>
+                        <p>Accept the offer and sign the document using the secure digital signing flow.</p>
+                    </article>
+                    <article class="step-card">
+                        <div class="step-number">4</div>
+                        <h3>Account activated</h3>
+                        <p>Your account is provisioned and becomes active once the final approval is complete.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <p>© 2026 Northbridge Bank</p>
+            <p>Current accounts • Secure onboarding • Customer support</p>
+        </div>
+    </footer>
+
+    <script src="js/auth.js"></script>
+    <script>
+        (function () {
+            const auth = window.auth;
+            const isLoggedIn = auth && typeof auth.isLoggedIn === 'function' ? auth.isLoggedIn() : false;
+
+            const loginLink = document.getElementById('nav-login');
+            const registerLink = document.getElementById('nav-register');
+            const heroCta = document.getElementById('hero-cta');
+            const logoutBtn = document.getElementById('nav-logout');
+
+            if (isLoggedIn) {
+                loginLink.textContent = 'Dashboard';
+                loginLink.href = 'status.html';
+
+                // hide the duplicate progress link; keep a single Dashboard entry in the header
+                registerLink.classList.add('hidden');
+
+                heroCta.textContent = 'View Application';
+                heroCta.href = 'status.html';
+                logoutBtn.classList.remove('hidden');
+            }
+
+            if (logoutBtn) logoutBtn.addEventListener('click', function () {
+                if (auth && typeof auth.logout === 'function') {
+                    auth.logout(false);
+                }
+                window.location.href = 'index.html';
+            });
+        })();
+    </script>
+</body>
+</html>
+
+
+
