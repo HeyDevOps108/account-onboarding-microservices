@@ -1,9 +1,91 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:zeebe="http://camunda.org/schema/zeebe/1.0" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:modeler="http://camunda.org/schema/modeler/1.0" id="Definitions_1avkhgv" targetNamespace="http://bpmn.io/schema/bpmn" exporter="Camunda Modeler" exporterVersion="5.48.0" modeler:executionPlatform="Camunda Cloud" modeler:executionPlatformVersion="8.9.0">
+  <bpmn:error id="Error_ValidationFailed" name="ValidationFailed" errorCode="VALIDATION_FAILED" />
+  <bpmn:message id="Message_OfferAccepted" name="OfferAccepted">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=applicationId" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:message id="Message_DocumentSigned" name="DocumentSigned">
+    <bpmn:extensionElements>
+      <zeebe:subscription correlationKey="=applicationId" />
+    </bpmn:extensionElements>
+  </bpmn:message>
+  <bpmn:error id="Error_ActivationFailed" name="ActivationFailed" errorCode="ACTIVATION_FAILED" />
+  <bpmn:error id="Error_1k0clup" name="Error_ApplicationDeclined" errorCode="Error_ApplicationDeclined" />
+  <bpmn:collaboration id="Collaboration_06yc8of">
+    <bpmn:participant id="Participant_1cuj6gs" name="Account Onboarding" processRef="current-account-onboarding" />
+  </bpmn:collaboration>
   <bpmn:process id="current-account-onboarding" name="Current Account Onboarding" isExecutable="true">
     <bpmn:extensionElements>
       <zeebe:versionTag value="1.0" />
     </bpmn:extensionElements>
+    <bpmn:laneSet id="LaneSet_0kuk3nc">
+      <bpmn:lane id="Lane_System" name="Phase 1: Application &#38; Offer">
+        <bpmn:flowNodeRef>Event_ApplicationSubmitted</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ValidateApplication</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_PublishOffer</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_OfferResponse</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Event_WaitOfferAccepted</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_PublishDocument</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_DocumentResponse</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Activity_EvaluateEligibility</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_EligibilityApproved</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SendOfferEmail</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Event_OfferTimeout</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Event_DocumentTimeout</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Event_TriggerDeclined</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Event_WaitDocumentSigned</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>BoundaryEvent_ValidationFailed</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_ComplianceTeam" name="Phase 2: Review &#38; Activation">
+        <bpmn:flowNodeRef>Task_SigningCeremony</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_DocumentReviewed</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ProvisioningApproval</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_ProvisioningApproved</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_ActivateAccount</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_PublishActivated</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_SendActivatedEmail</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Event_Success</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Event_Declined</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>BoundaryEvent_SigningCeremonyTimeout</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>BoundaryEvent_ProvisioningTimeout</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>BoundaryEvent_ActivationFailed</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_ExceptionHandling" name="Exception Handling">
+        <bpmn:flowNodeRef>Activity_1vuhyuy</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:sequenceFlow id="Flow_0ztr1ys" sourceRef="Event_ApplicationSubmitted" targetRef="Task_ValidateApplication" />
+    <bpmn:sequenceFlow id="Flow_1q6sog8" sourceRef="Task_ValidateApplication" targetRef="Activity_EvaluateEligibility" />
+    <bpmn:sequenceFlow id="Flow_0ikyj1j" name="yes" sourceRef="Gateway_EligibilityApproved" targetRef="Task_PublishOffer">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=eligibilityResult.eligibilityStatus="APPROVED"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_14kii5w" sourceRef="Task_PublishOffer" targetRef="Task_SendOfferEmail" />
+    <bpmn:sequenceFlow id="Flow_0jxrbef" sourceRef="Task_SendOfferEmail" targetRef="Gateway_OfferResponse" />
+    <bpmn:sequenceFlow id="Flow_0d5ux9b" sourceRef="Gateway_OfferResponse" targetRef="Event_WaitOfferAccepted" />
+    <bpmn:sequenceFlow id="Flow_0csqhn1" sourceRef="Gateway_OfferResponse" targetRef="Event_OfferTimeout" />
+    <bpmn:sequenceFlow id="Flow_1yufbvf" sourceRef="Event_WaitOfferAccepted" targetRef="Task_PublishDocument" />
+    <bpmn:sequenceFlow id="Flow_0m3jb2o" sourceRef="Task_PublishDocument" targetRef="Gateway_DocumentResponse" />
+    <bpmn:sequenceFlow id="Flow_07h62qy" sourceRef="Gateway_DocumentResponse" targetRef="Event_WaitDocumentSigned" />
+    <bpmn:sequenceFlow id="Flow_0nl12tw" sourceRef="Gateway_DocumentResponse" targetRef="Event_DocumentTimeout" />
+    <bpmn:sequenceFlow id="Flow_13pi4jm" sourceRef="Event_WaitDocumentSigned" targetRef="Task_SigningCeremony" />
+    <bpmn:sequenceFlow id="Flow_0t4xza4" sourceRef="Task_SigningCeremony" targetRef="Gateway_DocumentReviewed" />
+    <bpmn:sequenceFlow id="Flow_0ntjzt7" name="yes" sourceRef="Gateway_DocumentReviewed" targetRef="Task_ProvisioningApproval">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=signingDecision="APPROVED"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_1bfmf8h" sourceRef="Task_ProvisioningApproval" targetRef="Gateway_ProvisioningApproved" />
+    <bpmn:sequenceFlow id="Flow_1yig9i0" name="yes" sourceRef="Gateway_ProvisioningApproved" targetRef="Task_ActivateAccount">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=provisioningDecision="APPROVED"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_1kdqb4h" sourceRef="Task_ActivateAccount" targetRef="Task_PublishActivated" />
+    <bpmn:sequenceFlow id="Flow_0dcopey" sourceRef="Task_PublishActivated" targetRef="Task_SendActivatedEmail" />
+    <bpmn:sequenceFlow id="Flow_1spah2i" sourceRef="Gateway_DocumentReviewed" targetRef="Event_Declined" />
+    <bpmn:sequenceFlow id="Flow_1e6eghd" sourceRef="Gateway_ProvisioningApproved" targetRef="Event_Declined" />
+    <bpmn:sequenceFlow id="Flow_0mxs77t" sourceRef="Activity_EvaluateEligibility" targetRef="Gateway_EligibilityApproved" />
+    <bpmn:sequenceFlow id="Flow_1cdxkjo" sourceRef="Task_SendActivatedEmail" targetRef="Event_Success" />
+    <bpmn:sequenceFlow id="Flow_09hof45" sourceRef="BoundaryEvent_SigningCeremonyTimeout" targetRef="Event_Declined" />
+    <bpmn:sequenceFlow id="Flow_0lov5vj" sourceRef="BoundaryEvent_ProvisioningTimeout" targetRef="Event_Declined" />
     <bpmn:startEvent id="Event_ApplicationSubmitted" name="Application Submitted">
       <bpmn:outgoing>Flow_0ztr1ys</bpmn:outgoing>
     </bpmn:startEvent>
@@ -14,16 +96,6 @@
       <bpmn:incoming>Flow_0ztr1ys</bpmn:incoming>
       <bpmn:outgoing>Flow_1q6sog8</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:boundaryEvent id="BoundaryEvent_ValidationFailed" name="Validation Failed" attachedToRef="Task_ValidateApplication">
-      <bpmn:extensionElements>
-        <zeebe:ioMapping>
-          <zeebe:output source="=&#34;VALIDATION_FAILED&#34;" target="declineReason" />
-        </zeebe:ioMapping>
-      </bpmn:extensionElements>
-      <bpmn:outgoing>Flow_0tg9uf6</bpmn:outgoing>
-      <bpmn:errorEventDefinition id="ErrorEventDef_ValidationFailed" errorRef="Error_ValidationFailed" />
-    </bpmn:boundaryEvent>
-    <bpmn:sequenceFlow id="Flow_0ztr1ys" sourceRef="Event_ApplicationSubmitted" targetRef="Task_ValidateApplication" />
     <bpmn:serviceTask id="Task_PublishOffer" name="Publish Offer Ready Event">
       <bpmn:extensionElements>
         <zeebe:taskDefinition type="publish-offer" />
@@ -31,9 +103,8 @@
       <bpmn:incoming>Flow_0ikyj1j</bpmn:incoming>
       <bpmn:outgoing>Flow_14kii5w</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:sequenceFlow id="Flow_1q6sog8" sourceRef="Task_ValidateApplication" targetRef="Activity_EvaluateEligibility" />
-    <bpmn:eventBasedGateway id="Gateway_0ex282m" name="Offer Response?">
-      <bpmn:incoming>Flow_14kii5w</bpmn:incoming>
+    <bpmn:eventBasedGateway id="Gateway_OfferResponse" name="Offer Response?">
+      <bpmn:incoming>Flow_0jxrbef</bpmn:incoming>
       <bpmn:outgoing>Flow_0d5ux9b</bpmn:outgoing>
       <bpmn:outgoing>Flow_0csqhn1</bpmn:outgoing>
     </bpmn:eventBasedGateway>
@@ -45,7 +116,6 @@
       <bpmn:outgoing>Flow_1yufbvf</bpmn:outgoing>
       <bpmn:messageEventDefinition id="MessageEventDef_OfferAccepted" messageRef="Message_OfferAccepted" />
     </bpmn:intermediateCatchEvent>
-    <bpmn:sequenceFlow id="Flow_0d5ux9b" sourceRef="Gateway_0ex282m" targetRef="Event_WaitOfferAccepted" />
     <bpmn:serviceTask id="Task_PublishDocument" name="Publish Document Signing Request">
       <bpmn:extensionElements>
         <zeebe:taskDefinition type="publish-document" />
@@ -53,13 +123,91 @@
       <bpmn:incoming>Flow_1yufbvf</bpmn:incoming>
       <bpmn:outgoing>Flow_0m3jb2o</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:sequenceFlow id="Flow_1yufbvf" sourceRef="Event_WaitOfferAccepted" targetRef="Task_PublishDocument" />
-    <bpmn:eventBasedGateway id="Gateway_0xivmcz" name="Document Response?">
+    <bpmn:eventBasedGateway id="Gateway_DocumentResponse" name="Document Response?">
       <bpmn:incoming>Flow_0m3jb2o</bpmn:incoming>
       <bpmn:outgoing>Flow_07h62qy</bpmn:outgoing>
       <bpmn:outgoing>Flow_0nl12tw</bpmn:outgoing>
     </bpmn:eventBasedGateway>
-    <bpmn:sequenceFlow id="Flow_0m3jb2o" sourceRef="Task_PublishDocument" targetRef="Gateway_0xivmcz" />
+    <bpmn:businessRuleTask id="Activity_EvaluateEligibility" name="Evaluate Eligibility">
+      <bpmn:extensionElements>
+        <zeebe:calledDecision decisionId="validateCurrentAccountApplication" resultVariable="eligibilityResult" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_1q6sog8</bpmn:incoming>
+      <bpmn:outgoing>Flow_0mxs77t</bpmn:outgoing>
+    </bpmn:businessRuleTask>
+    <bpmn:exclusiveGateway id="Gateway_EligibilityApproved" name="Eligibility Approved?" default="Flow_0vgit41">
+      <bpmn:incoming>Flow_0mxs77t</bpmn:incoming>
+      <bpmn:outgoing>Flow_0ikyj1j</bpmn:outgoing>
+      <bpmn:outgoing>Flow_0vgit41</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Task_SendOfferEmail" name="Send Offer Email" zeebe:modelerTemplate="io.camunda.connectors.HttpJson.v2" zeebe:modelerTemplateVersion="13" zeebe:modelerTemplateIcon="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTgiIGhlaWdodD0iMTgiIHZpZXdCb3g9IjAgMCAxOCAxOCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTE3LjAzMzUgOC45OTk5N0MxNy4wMzM1IDEzLjQ0NzUgMTMuNDI4MSAxNy4wNTI5IDguOTgwNjUgMTcuMDUyOUM0LjUzMzE2IDE3LjA1MjkgMC45Mjc3NjUgMTMuNDQ3NSAwLjkyNzc2NSA4Ljk5OTk3QzAuOTI3NzY1IDQuNTUyNDggNC41MzMxNiAwLjk0NzA4MyA4Ljk4MDY1IDAuOTQ3MDgzQzEzLjQyODEgMC45NDcwODMgMTcuMDMzNSA0LjU1MjQ4IDE3LjAzMzUgOC45OTk5N1oiIGZpbGw9IiM1MDU1NjIiLz4KPHBhdGggZD0iTTQuOTMxMjYgMTQuMTU3MUw2Ljc4MTA2IDMuNzE0NzFIMTAuMTM3NUMxMS4xOTE3IDMuNzE0NzEgMTEuOTgyNCAzLjk4MzIzIDEyLjUwOTUgNC41MjAyN0MxMy4wNDY1IDUuMDQ3MzYgMTMuMzE1IDUuNzMzNTggMTMuMzE1IDYuNTc4OTJDMTMuMzE1IDcuNDQ0MTQgMTMuMDcxNCA4LjE1NTIyIDEyLjU4NDEgOC43MTIxNUMxMi4xMDY3IDkuMjU5MTMgMTEuNDU1MyA5LjYzNzA1IDEwLjYyOTggOS44NDU5TDEyLjA2MTkgMTQuMTU3MUgxMC4zMzE1TDkuMDMzNjQgMTAuMDI0OUg3LjI0MzUxTDYuNTEyNTQgMTQuMTU3MUg0LjkzMTI2Wk03LjQ5NzExIDguNTkyODFIOS4yNDI0OEM5Ljk5ODMyIDguNTkyODEgMTAuNTkwMSA4LjQyMzc0IDExLjAxNzcgOC4wODU2MUMxMS40NTUzIDcuNzM3NTMgMTEuNjc0MSA3LjI2NTEzIDExLjY3NDEgNi42Njg0MkMxMS42NzQxIDYuMTkxMDYgMTEuNTI0OSA1LjgxODExIDExLjIyNjUgNS41NDk1OUMxMC45MjgyIDUuMjcxMTMgMTAuNDU1OCA1LjEzMTkgOS44MDkzNiA1LjEzMTlIOC4xMDg3NEw3LjQ5NzExIDguNTkyODFaIiBmaWxsPSJ3aGl0ZSIvPgo8L3N2Zz4K">
+      <bpmn:extensionElements>
+        <zeebe:taskDefinition type="io.camunda:http-json:1" retries="1" />
+        <zeebe:ioMapping>
+          <zeebe:input source="bearer" target="authentication.type" />
+          <zeebe:input source="{{secrets.MAILTRAP_API_TOKEN}}" target="authentication.token" />
+          <zeebe:input source="POST" target="method" />
+          <zeebe:input source="https://sandbox.api.mailtrap.io/api/send/4894420" target="url" />
+          <zeebe:input source="=false" target="storeResponse" />
+          <zeebe:input source="=false" target="followRedirects" />
+          <zeebe:input source="20" target="connectionTimeoutInSeconds" />
+          <zeebe:input source="20" target="readTimeoutInSeconds" />
+          <zeebe:input source="={&#10;  &#34;from&#34;: { &#34;email&#34;: &#34;onboarding@northbridge-demo.com&#34;, &#34;name&#34;: &#34;Northbridge Bank&#34; },&#10;  &#34;to&#34;: [ { &#34;email&#34;: email } ],&#10;  &#34;subject&#34;: &#34;Your Northbridge Current Account Offer is Ready&#34;,&#10;  &#34;html&#34;: &#34;&#60;p&#62;Hi &#34; + applicantName + &#34;,&#60;/p&#62;&#60;p&#62;Your offer of ₹&#34; + string(offeredLimit) + &#34; is ready (Offer ID: &#34; + offerId + &#34;). Log in to view and accept it.&#60;/p&#62;&#34;&#10;}" target="body" />
+          <zeebe:input source="=false" target="ignoreNullValues" />
+        </zeebe:ioMapping>
+        <zeebe:taskHeaders>
+          <zeebe:header key="elementTemplateVersion" value="13" />
+          <zeebe:header key="elementTemplateId" value="io.camunda.connectors.HttpJson.v2" />
+          <zeebe:header key="retryBackoff" value="PT10S" />
+        </zeebe:taskHeaders>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_14kii5w</bpmn:incoming>
+      <bpmn:outgoing>Flow_0jxrbef</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:boundaryEvent id="BoundaryEvent_ValidationFailed" name="Validation Failed" attachedToRef="Task_ValidateApplication">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=&#34;VALIDATION_FAILED&#34;" target="declineReason" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_0qtlvzw</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="ErrorEventDef_ValidationFailed" errorRef="Error_ValidationFailed" />
+    </bpmn:boundaryEvent>
+    <bpmn:sequenceFlow id="Flow_1l1ba52" sourceRef="Event_DocumentTimeout" targetRef="Event_TriggerDeclined" />
+    <bpmn:sequenceFlow id="Flow_01f6dk1" sourceRef="Event_OfferTimeout" targetRef="Event_TriggerDeclined" />
+    <bpmn:sequenceFlow id="Flow_0vgit41" sourceRef="Gateway_EligibilityApproved" targetRef="Event_TriggerDeclined" />
+    <bpmn:sequenceFlow id="Flow_0qtlvzw" sourceRef="BoundaryEvent_ValidationFailed" targetRef="Event_TriggerDeclined" />
+    <bpmn:intermediateCatchEvent id="Event_OfferTimeout" name="Offer Expired (72h)">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=&#34;OFFER_EXPIRED&#34;" target="declineReason" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_0csqhn1</bpmn:incoming>
+      <bpmn:outgoing>Flow_01f6dk1</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerEventDef_OfferTimeout">
+        <bpmn:timeDuration>PT72H</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="Event_DocumentTimeout" name="Document Signing Expired (48h)">
+      <bpmn:extensionElements>
+        <zeebe:ioMapping>
+          <zeebe:output source="=&#34;DOCUMENT_SIGNING_EXPIRED&#34;" target="declineReason" />
+        </zeebe:ioMapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_0nl12tw</bpmn:incoming>
+      <bpmn:outgoing>Flow_1l1ba52</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="TimerEventDef_DocumentTimeout">
+        <bpmn:timeDuration>PT48H</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="Event_TriggerDeclined" name="Trigger Declined">
+      <bpmn:incoming>Flow_1l1ba52</bpmn:incoming>
+      <bpmn:incoming>Flow_01f6dk1</bpmn:incoming>
+      <bpmn:incoming>Flow_0vgit41</bpmn:incoming>
+      <bpmn:incoming>Flow_0qtlvzw</bpmn:incoming>
+      <bpmn:errorEventDefinition id="ErrorEventDefinition_0xenmqv" errorRef="Error_1k0clup" />
+    </bpmn:endEvent>
     <bpmn:intermediateCatchEvent id="Event_WaitDocumentSigned" name="Document Signed">
       <bpmn:extensionElements>
         <zeebe:subscription correlationKey="=applicationId" />
@@ -68,8 +216,8 @@
       <bpmn:outgoing>Flow_13pi4jm</bpmn:outgoing>
       <bpmn:messageEventDefinition id="MessageEventDef_DocumentSigned" messageRef="Message_DocumentSigned" />
     </bpmn:intermediateCatchEvent>
-    <bpmn:sequenceFlow id="Flow_07h62qy" sourceRef="Gateway_0xivmcz" targetRef="Event_WaitDocumentSigned" />
-    <bpmn:userTask id="Task_SigningCeremony" name="Signed Document Review">
+    <bpmn:sequenceFlow id="Flow_111i3y6" sourceRef="BoundaryEvent_ActivationFailed" targetRef="Event_Declined" />
+    <bpmn:userTask id="Task_SigningCeremony" name="Offer Document Review">
       <bpmn:documentation>Review and approve the document signing ceremony</bpmn:documentation>
       <bpmn:extensionElements>
         <modeler:form key="signing-ceremony-form" />
@@ -85,12 +233,16 @@
           <zeebe:output source="=&#34;SIGNING_CEREMONY_TIMEOUT&#34;" target="declineReason" />
         </zeebe:ioMapping>
       </bpmn:extensionElements>
-      <bpmn:outgoing>Flow_1dlwxmo</bpmn:outgoing>
+      <bpmn:outgoing>Flow_09hof45</bpmn:outgoing>
       <bpmn:timerEventDefinition id="TimerEventDef_SigningCeremonyTimeout">
         <bpmn:timeDuration>PT48H</bpmn:timeDuration>
       </bpmn:timerEventDefinition>
     </bpmn:boundaryEvent>
-    <bpmn:sequenceFlow id="Flow_13pi4jm" sourceRef="Event_WaitDocumentSigned" targetRef="Task_SigningCeremony" />
+    <bpmn:exclusiveGateway id="Gateway_DocumentReviewed" name="Document Reviewed?" default="Flow_1spah2i">
+      <bpmn:incoming>Flow_0t4xza4</bpmn:incoming>
+      <bpmn:outgoing>Flow_0ntjzt7</bpmn:outgoing>
+      <bpmn:outgoing>Flow_1spah2i</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
     <bpmn:userTask id="Task_ProvisioningApproval" name="Provisioning Approval">
       <bpmn:documentation>Approve account provisioning and activation</bpmn:documentation>
       <bpmn:extensionElements>
@@ -107,12 +259,16 @@
           <zeebe:output source="=&#34;PROVISIONING_APPROVAL_TIMEOUT&#34;" target="declineReason" />
         </zeebe:ioMapping>
       </bpmn:extensionElements>
-      <bpmn:outgoing>Flow_054g02o</bpmn:outgoing>
+      <bpmn:outgoing>Flow_0lov5vj</bpmn:outgoing>
       <bpmn:timerEventDefinition id="TimerEventDef_ProvisioningTimeout">
         <bpmn:timeDuration>PT24H</bpmn:timeDuration>
       </bpmn:timerEventDefinition>
     </bpmn:boundaryEvent>
-    <bpmn:sequenceFlow id="Flow_0t4xza4" sourceRef="Task_SigningCeremony" targetRef="Gateway_1avtep0" />
+    <bpmn:exclusiveGateway id="Gateway_ProvisioningApproved" name="Provisioning Approved?" default="Flow_1e6eghd">
+      <bpmn:incoming>Flow_1bfmf8h</bpmn:incoming>
+      <bpmn:outgoing>Flow_1yig9i0</bpmn:outgoing>
+      <bpmn:outgoing>Flow_1e6eghd</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
     <bpmn:serviceTask id="Task_ActivateAccount" name="Activate Bank Account">
       <bpmn:extensionElements>
         <zeebe:taskDefinition type="activate-account" />
@@ -126,7 +282,7 @@
           <zeebe:output source="=&#34;ACCOUNT_ACTIVATION_FAILED&#34;" target="declineReason" />
         </zeebe:ioMapping>
       </bpmn:extensionElements>
-      <bpmn:outgoing>Flow_1ebnzc5</bpmn:outgoing>
+      <bpmn:outgoing>Flow_111i3y6</bpmn:outgoing>
       <bpmn:errorEventDefinition id="ErrorEventDef_ActivationFailed" errorRef="Error_ActivationFailed" />
     </bpmn:boundaryEvent>
     <bpmn:serviceTask id="Task_PublishActivated" name="Publish Account Activated Event">
@@ -135,102 +291,6 @@
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_1kdqb4h</bpmn:incoming>
       <bpmn:outgoing>Flow_0dcopey</bpmn:outgoing>
-    </bpmn:serviceTask>
-    <bpmn:sequenceFlow id="Flow_1bfmf8h" sourceRef="Task_ProvisioningApproval" targetRef="Gateway_1dbkhuu" />
-    <bpmn:sequenceFlow id="Flow_1kdqb4h" sourceRef="Task_ActivateAccount" targetRef="Task_PublishActivated" />
-    <bpmn:endEvent id="Event_Success" name="Onboarding Complete">
-      <bpmn:incoming>Flow_0dcopey</bpmn:incoming>
-    </bpmn:endEvent>
-    <bpmn:intermediateCatchEvent id="Event_OfferTimeout" name="Offer Expired (72h)">
-      <bpmn:extensionElements>
-        <zeebe:ioMapping>
-          <zeebe:output source="=&#34;OFFER_EXPIRED&#34;" target="declineReason" />
-        </zeebe:ioMapping>
-      </bpmn:extensionElements>
-      <bpmn:incoming>Flow_0csqhn1</bpmn:incoming>
-      <bpmn:outgoing>Flow_0atd9lm</bpmn:outgoing>
-      <bpmn:timerEventDefinition id="TimerEventDef_OfferTimeout">
-        <bpmn:timeDuration>PT72H</bpmn:timeDuration>
-      </bpmn:timerEventDefinition>
-    </bpmn:intermediateCatchEvent>
-    <bpmn:intermediateCatchEvent id="Event_DocumentTimeout" name="Document Signing Expired (48h)">
-      <bpmn:extensionElements>
-        <zeebe:ioMapping>
-          <zeebe:output source="=&#34;DOCUMENT_SIGNING_EXPIRED&#34;" target="declineReason" />
-        </zeebe:ioMapping>
-      </bpmn:extensionElements>
-      <bpmn:incoming>Flow_0nl12tw</bpmn:incoming>
-      <bpmn:outgoing>Flow_0wvldrk</bpmn:outgoing>
-      <bpmn:timerEventDefinition id="TimerEventDef_DocumentTimeout">
-        <bpmn:timeDuration>PT48H</bpmn:timeDuration>
-      </bpmn:timerEventDefinition>
-    </bpmn:intermediateCatchEvent>
-    <bpmn:sequenceFlow id="Flow_0csqhn1" sourceRef="Gateway_0ex282m" targetRef="Event_OfferTimeout" />
-    <bpmn:sequenceFlow id="Flow_0nl12tw" sourceRef="Gateway_0xivmcz" targetRef="Event_DocumentTimeout" />
-    <bpmn:serviceTask id="Task_PublishDeclined" name="Publish Application Declined Event">
-      <bpmn:extensionElements>
-        <zeebe:taskDefinition type="publish-declined" />
-      </bpmn:extensionElements>
-      <bpmn:incoming>Flow_0tg9uf6</bpmn:incoming>
-      <bpmn:incoming>Flow_0atd9lm</bpmn:incoming>
-      <bpmn:incoming>Flow_0wvldrk</bpmn:incoming>
-      <bpmn:incoming>Flow_1dlwxmo</bpmn:incoming>
-      <bpmn:incoming>Flow_054g02o</bpmn:incoming>
-      <bpmn:incoming>Flow_1ebnzc5</bpmn:incoming>
-      <bpmn:incoming>Flow_11jamru</bpmn:incoming>
-      <bpmn:incoming>Flow_1bhw3zg</bpmn:incoming>
-      <bpmn:incoming>Flow_16ksij9</bpmn:incoming>
-      <bpmn:outgoing>Flow_1dlu23v</bpmn:outgoing>
-    </bpmn:serviceTask>
-    <bpmn:endEvent id="Event_Declined" name="Application Declined">
-      <bpmn:incoming>Flow_1dlu23v</bpmn:incoming>
-    </bpmn:endEvent>
-    <bpmn:sequenceFlow id="Flow_0tg9uf6" sourceRef="BoundaryEvent_ValidationFailed" targetRef="Task_PublishDeclined" />
-    <bpmn:sequenceFlow id="Flow_0atd9lm" sourceRef="Event_OfferTimeout" targetRef="Task_PublishDeclined" />
-    <bpmn:sequenceFlow id="Flow_0wvldrk" sourceRef="Event_DocumentTimeout" targetRef="Task_PublishDeclined" />
-    <bpmn:sequenceFlow id="Flow_1dlwxmo" sourceRef="BoundaryEvent_SigningCeremonyTimeout" targetRef="Task_PublishDeclined" />
-    <bpmn:sequenceFlow id="Flow_054g02o" sourceRef="BoundaryEvent_ProvisioningTimeout" targetRef="Task_PublishDeclined" />
-    <bpmn:sequenceFlow id="Flow_1ebnzc5" sourceRef="BoundaryEvent_ActivationFailed" targetRef="Task_PublishDeclined" />
-    <bpmn:exclusiveGateway id="Gateway_1avtep0" name="Document Reviewed?" default="Flow_11jamru">
-      <bpmn:incoming>Flow_0t4xza4</bpmn:incoming>
-      <bpmn:outgoing>Flow_0ntjzt7</bpmn:outgoing>
-      <bpmn:outgoing>Flow_11jamru</bpmn:outgoing>
-    </bpmn:exclusiveGateway>
-    <bpmn:sequenceFlow id="Flow_0ntjzt7" name="yes" sourceRef="Gateway_1avtep0" targetRef="Task_ProvisioningApproval">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=signingDecision="APPROVED"</bpmn:conditionExpression>
-    </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="Flow_11jamru" sourceRef="Gateway_1avtep0" targetRef="Task_PublishDeclined" />
-    <bpmn:exclusiveGateway id="Gateway_1dbkhuu" name="Provisioning Approved?" default="Flow_1bhw3zg">
-      <bpmn:incoming>Flow_1bfmf8h</bpmn:incoming>
-      <bpmn:outgoing>Flow_1yig9i0</bpmn:outgoing>
-      <bpmn:outgoing>Flow_1bhw3zg</bpmn:outgoing>
-    </bpmn:exclusiveGateway>
-    <bpmn:sequenceFlow id="Flow_1yig9i0" name="yes" sourceRef="Gateway_1dbkhuu" targetRef="Task_ActivateAccount">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=provisioningDecision="APPROVED"</bpmn:conditionExpression>
-    </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="Flow_1bhw3zg" sourceRef="Gateway_1dbkhuu" targetRef="Task_PublishDeclined" />
-    <bpmn:serviceTask id="Task_SendDeclineEmail" name="Send Decline Email" zeebe:modelerTemplate="io.camunda.connectors.HttpJson.v2" zeebe:modelerTemplateVersion="13" zeebe:modelerTemplateIcon="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTgiIGhlaWdodD0iMTgiIHZpZXdCb3g9IjAgMCAxOCAxOCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTE3LjAzMzUgOC45OTk5N0MxNy4wMzM1IDEzLjQ0NzUgMTMuNDI4MSAxNy4wNTI5IDguOTgwNjUgMTcuMDUyOUM0LjUzMzE2IDE3LjA1MjkgMC45Mjc3NjUgMTMuNDQ3NSAwLjkyNzc2NSA4Ljk5OTk3QzAuOTI3NzY1IDQuNTUyNDggNC41MzMxNiAwLjk0NzA4MyA4Ljk4MDY1IDAuOTQ3MDgzQzEzLjQyODEgMC45NDcwODMgMTcuMDMzNSA0LjU1MjQ4IDE3LjAzMzUgOC45OTk5N1oiIGZpbGw9IiM1MDU1NjIiLz4KPHBhdGggZD0iTTQuOTMxMjYgMTQuMTU3MUw2Ljc4MTA2IDMuNzE0NzFIMTAuMTM3NUMxMS4xOTE3IDMuNzE0NzEgMTEuOTgyNCAzLjk4MzIzIDEyLjUwOTUgNC41MjAyN0MxMy4wNDY1IDUuMDQ3MzYgMTMuMzE1IDUuNzMzNTggMTMuMzE1IDYuNTc4OTJDMTMuMzE1IDcuNDQ0MTQgMTMuMDcxNCA4LjE1NTIyIDEyLjU4NDEgOC43MTIxNUMxMi4xMDY3IDkuMjU5MTMgMTEuNDU1MyA5LjYzNzA1IDEwLjYyOTggOS44NDU5TDEyLjA2MTkgMTQuMTU3MUgxMC4zMzE1TDkuMDMzNjQgMTAuMDI0OUg3LjI0MzUxTDYuNTEyNTQgMTQuMTU3MUg0LjkzMTI2Wk03LjQ5NzExIDguNTkyODFIOS4yNDI0OEM5Ljk5ODMyIDguNTkyODEgMTAuNTkwMSA4LjQyMzc0IDExLjAxNzcgOC4wODU2MUMxMS40NTUzIDcuNzM3NTMgMTEuNjc0MSA3LjI2NTEzIDExLjY3NDEgNi42Njg0MkMxMS42NzQxIDYuMTkxMDYgMTEuNTI0OSA1LjgxODExIDExLjIyNjUgNS41NDk1OUMxMC45MjgyIDUuMjcxMTMgMTAuNDU1OCA1LjEzMTkgOS44MDkzNiA1LjEzMTlIOC4xMDg3NEw3LjQ5NzExIDguNTkyODFaIiBmaWxsPSJ3aGl0ZSIvPgo8L3N2Zz4K">
-      <bpmn:extensionElements>
-        <zeebe:taskDefinition type="io.camunda:http-json:1" retries="3" />
-        <zeebe:ioMapping>
-          <zeebe:input source="bearer" target="authentication.type" />
-          <zeebe:input source="{{secrets.MAILTRAP_API_TOKEN}}" target="authentication.token" />
-          <zeebe:input source="POST" target="method" />
-          <zeebe:input source="https://sandbox.api.mailtrap.io/api/send/4894420" target="url" />
-          <zeebe:input source="={&#34;Content-Type&#34;: &#34;application/json&#34;&#10;}" target="headers" />
-          <zeebe:input source="=false" target="storeResponse" />
-          <zeebe:input source="=false" target="followRedirects" />
-          <zeebe:input source="=20" target="connectionTimeoutInSeconds" />
-          <zeebe:input source="=20" target="readTimeoutInSeconds" />
-          <zeebe:input source="={&#10;&#10;  &#34;from&#34;: { &#34;email&#34;: &#34;onboarding@northbridge-demo.com&#34;, &#34;name&#34;: &#34;Northbridge Bank&#34; },&#10;&#10;  &#34;to&#34;: [ { &#34;email&#34;: email } ],&#10;&#10;  &#34;subject&#34;: &#34;Update on Your Northbridge Account Application&#34;,&#10;&#10;  &#34;html&#34;: &#34;&#60;p&#62;Hi &#34; + applicantName + &#34;,&#60;/p&#62;&#60;p&#62;We&#39;re unable to proceed with your application at this time. Reason: &#34; + declineReason + &#34;&#60;/p&#62;&#34;&#10;&#10;}" target="body" />
-          <zeebe:input source="=false" target="ignoreNullValues" />
-        </zeebe:ioMapping>
-        <zeebe:taskHeaders>
-          <zeebe:header key="elementTemplateVersion" value="13" />
-          <zeebe:header key="elementTemplateId" value="io.camunda.connectors.HttpJson.v2" />
-          <zeebe:header key="retryBackoff" value="PT0S" />
-        </zeebe:taskHeaders>
-      </bpmn:extensionElements>
     </bpmn:serviceTask>
     <bpmn:serviceTask id="Task_SendActivatedEmail" name="Send Activated Email" zeebe:modelerTemplate="io.camunda.connectors.HttpJson.v2" zeebe:modelerTemplateVersion="13" zeebe:modelerTemplateIcon="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTgiIGhlaWdodD0iMTgiIHZpZXdCb3g9IjAgMCAxOCAxOCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTE3LjAzMzUgOC45OTk5N0MxNy4wMzM1IDEzLjQ0NzUgMTMuNDI4MSAxNy4wNTI5IDguOTgwNjUgMTcuMDUyOUM0LjUzMzE2IDE3LjA1MjkgMC45Mjc3NjUgMTMuNDQ3NSAwLjkyNzc2NSA4Ljk5OTk3QzAuOTI3NzY1IDQuNTUyNDggNC41MzMxNiAwLjk0NzA4MyA4Ljk4MDY1IDAuOTQ3MDgzQzEzLjQyODEgMC45NDcwODMgMTcuMDMzNSA0LjU1MjQ4IDE3LjAzMzUgOC45OTk5N1oiIGZpbGw9IiM1MDU1NjIiLz4KPHBhdGggZD0iTTQuOTMxMjYgMTQuMTU3MUw2Ljc4MTA2IDMuNzE0NzFIMTAuMTM3NUMxMS4xOTE3IDMuNzE0NzEgMTEuOTgyNCAzLjk4MzIzIDEyLjUwOTUgNC41MjAyN0MxMy4wNDY1IDUuMDQ3MzYgMTMuMzE1IDUuNzMzNTggMTMuMzE1IDYuNTc4OTJDMTMuMzE1IDcuNDQ0MTQgMTMuMDcxNCA4LjE1NTIyIDEyLjU4NDEgOC43MTIxNUMxMi4xMDY3IDkuMjU5MTMgMTEuNDU1MyA5LjYzNzA1IDEwLjYyOTggOS44NDU5TDEyLjA2MTkgMTQuMTU3MUgxMC4zMzE1TDkuMDMzNjQgMTAuMDI0OUg3LjI0MzUxTDYuNTEyNTQgMTQuMTU3MUg0LjkzMTI2Wk03LjQ5NzExIDguNTkyODFIOS4yNDI0OEM5Ljk5ODMyIDguNTkyODEgMTAuNTkwMSA4LjQyMzc0IDExLjAxNzcgOC4wODU2MUMxMS40NTUzIDcuNzM3NTMgMTEuNjc0MSA3LjI2NTEzIDExLjY3NDEgNi42Njg0MkMxMS42NzQxIDYuMTkxMDYgMTEuNTI0OSA1LjgxODExIDExLjIyNjUgNS41NDk1OUMxMC45MjgyIDUuMjcxMTMgMTAuNDU1OCA1LjEzMTkgOS44MDkzNiA1LjEzMTlIOC4xMDg3NEw3LjQ5NzExIDguNTkyODFaIiBmaWxsPSJ3aGl0ZSIvPgo8L3N2Zz4K">
       <bpmn:extensionElements>
@@ -251,354 +311,412 @@
         <zeebe:taskHeaders>
           <zeebe:header key="elementTemplateVersion" value="13" />
           <zeebe:header key="elementTemplateId" value="io.camunda.connectors.HttpJson.v2" />
-          <zeebe:header key="retryBackoff" value="PT0S" />
+          <zeebe:header key="retryBackoff" value="PT10S" />
         </zeebe:taskHeaders>
       </bpmn:extensionElements>
+      <bpmn:incoming>Flow_0dcopey</bpmn:incoming>
+      <bpmn:outgoing>Flow_1cdxkjo</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:serviceTask id="Task_SendOfferEmail" name="Send Offer Email" zeebe:modelerTemplate="io.camunda.connectors.HttpJson.v2" zeebe:modelerTemplateVersion="13" zeebe:modelerTemplateIcon="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTgiIGhlaWdodD0iMTgiIHZpZXdCb3g9IjAgMCAxOCAxOCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTE3LjAzMzUgOC45OTk5N0MxNy4wMzM1IDEzLjQ0NzUgMTMuNDI4MSAxNy4wNTI5IDguOTgwNjUgMTcuMDUyOUM0LjUzMzE2IDE3LjA1MjkgMC45Mjc3NjUgMTMuNDQ3NSAwLjkyNzc2NSA4Ljk5OTk3QzAuOTI3NzY1IDQuNTUyNDggNC41MzMxNiAwLjk0NzA4MyA4Ljk4MDY1IDAuOTQ3MDgzQzEzLjQyODEgMC45NDcwODMgMTcuMDMzNSA0LjU1MjQ4IDE3LjAzMzUgOC45OTk5N1oiIGZpbGw9IiM1MDU1NjIiLz4KPHBhdGggZD0iTTQuOTMxMjYgMTQuMTU3MUw2Ljc4MTA2IDMuNzE0NzFIMTAuMTM3NUMxMS4xOTE3IDMuNzE0NzEgMTEuOTgyNCAzLjk4MzIzIDEyLjUwOTUgNC41MjAyN0MxMy4wNDY1IDUuMDQ3MzYgMTMuMzE1IDUuNzMzNTggMTMuMzE1IDYuNTc4OTJDMTMuMzE1IDcuNDQ0MTQgMTMuMDcxNCA4LjE1NTIyIDEyLjU4NDEgOC43MTIxNUMxMi4xMDY3IDkuMjU5MTMgMTEuNDU1MyA5LjYzNzA1IDEwLjYyOTggOS44NDU5TDEyLjA2MTkgMTQuMTU3MUgxMC4zMzE1TDkuMDMzNjQgMTAuMDI0OUg3LjI0MzUxTDYuNTEyNTQgMTQuMTU3MUg0LjkzMTI2Wk03LjQ5NzExIDguNTkyODFIOS4yNDI0OEM5Ljk5ODMyIDguNTkyODEgMTAuNTkwMSA4LjQyMzc0IDExLjAxNzcgOC4wODU2MUMxMS40NTUzIDcuNzM3NTMgMTEuNjc0MSA3LjI2NTEzIDExLjY3NDEgNi42Njg0MkMxMS42NzQxIDYuMTkxMDYgMTEuNTI0OSA1LjgxODExIDExLjIyNjUgNS41NDk1OUMxMC45MjgyIDUuMjcxMTMgMTAuNDU1OCA1LjEzMTkgOS44MDkzNiA1LjEzMTlIOC4xMDg3NEw3LjQ5NzExIDguNTkyODFaIiBmaWxsPSJ3aGl0ZSIvPgo8L3N2Zz4K">
-      <bpmn:extensionElements>
-        <zeebe:taskDefinition type="io.camunda:http-json:1" retries="1" />
-        <zeebe:ioMapping>
-          <zeebe:input source="bearer" target="authentication.type" />
-          <zeebe:input source="{{secrets.MAILTRAP_API_TOKEN}}" target="authentication.token" />
-          <zeebe:input source="POST" target="method" />
-          <zeebe:input source="https://sandbox.api.mailtrap.io/api/send/4894420" target="url" />
-          <zeebe:input source="=false" target="storeResponse" />
-          <zeebe:input source="=false" target="followRedirects" />
-          <zeebe:input source="20" target="connectionTimeoutInSeconds" />
-          <zeebe:input source="20" target="readTimeoutInSeconds" />
-          <zeebe:input source="={&#10;  &#34;from&#34;: { &#34;email&#34;: &#34;onboarding@northbridge-demo.com&#34;, &#34;name&#34;: &#34;Northbridge Bank&#34; },&#10;  &#34;to&#34;: [ { &#34;email&#34;: email } ],&#10;  &#34;subject&#34;: &#34;Your Northbridge Current Account Offer is Ready&#34;,&#10;  &#34;html&#34;: &#34;&#60;p&#62;Hi &#34; + applicantName + &#34;,&#60;/p&#62;&#60;p&#62;Your offer of ₹&#34; + string(offeredLimit) + &#34; is ready (Offer ID: &#34; + offerId + &#34;). Log in to view and accept it.&#60;/p&#62;&#34;&#10;}" target="body" />
-          <zeebe:input source="=false" target="ignoreNullValues" />
-        </zeebe:ioMapping>
-        <zeebe:taskHeaders>
-          <zeebe:header key="elementTemplateVersion" value="13" />
-          <zeebe:header key="elementTemplateId" value="io.camunda.connectors.HttpJson.v2" />
-          <zeebe:header key="retryBackoff" value="PT0S" />
-        </zeebe:taskHeaders>
-      </bpmn:extensionElements>
-    </bpmn:serviceTask>
-    <bpmn:businessRuleTask id="Activity_EvaluateEligibility" name="Evaluate Eligibility">
-      <bpmn:extensionElements>
-        <zeebe:calledDecision decisionId="validateCurrentAccountApplication" resultVariable="eligibilityResult" />
-      </bpmn:extensionElements>
-      <bpmn:incoming>Flow_1q6sog8</bpmn:incoming>
-      <bpmn:outgoing>Flow_0mxs77t</bpmn:outgoing>
-    </bpmn:businessRuleTask>
-    <bpmn:sequenceFlow id="Flow_0mxs77t" sourceRef="Activity_EvaluateEligibility" targetRef="Gateway_07vg7tk" />
-    <bpmn:exclusiveGateway id="Gateway_07vg7tk" name="Eligibility Approved?" default="Flow_16ksij9">
-      <bpmn:incoming>Flow_0mxs77t</bpmn:incoming>
-      <bpmn:outgoing>Flow_0ikyj1j</bpmn:outgoing>
-      <bpmn:outgoing>Flow_16ksij9</bpmn:outgoing>
-    </bpmn:exclusiveGateway>
-    <bpmn:sequenceFlow id="Flow_0ikyj1j" name="yes" sourceRef="Gateway_07vg7tk" targetRef="Task_PublishOffer">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=eligibilityResult.eligibilityStatus="APPROVED"</bpmn:conditionExpression>
-    </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="Flow_16ksij9" sourceRef="Gateway_07vg7tk" targetRef="Task_PublishDeclined" />
-    <bpmn:sequenceFlow id="Flow_14kii5w" sourceRef="Task_PublishOffer" targetRef="Gateway_0ex282m" />
-    <bpmn:sequenceFlow id="Flow_0dcopey" sourceRef="Task_PublishActivated" targetRef="Event_Success" />
-    <bpmn:sequenceFlow id="Flow_1dlu23v" sourceRef="Task_PublishDeclined" targetRef="Event_Declined" />
+    <bpmn:endEvent id="Event_Success" name="Onboarding Complete">
+      <bpmn:incoming>Flow_1cdxkjo</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="Event_Declined" name="Trigger Declined">
+      <bpmn:incoming>Flow_09hof45</bpmn:incoming>
+      <bpmn:incoming>Flow_0lov5vj</bpmn:incoming>
+      <bpmn:incoming>Flow_1spah2i</bpmn:incoming>
+      <bpmn:incoming>Flow_1e6eghd</bpmn:incoming>
+      <bpmn:incoming>Flow_111i3y6</bpmn:incoming>
+      <bpmn:errorEventDefinition id="ErrorEventDefinition_06pxzcm" errorRef="Error_1k0clup" />
+    </bpmn:endEvent>
+    <bpmn:subProcess id="Activity_1vuhyuy" triggeredByEvent="true">
+      <bpmn:sequenceFlow id="Flow_1r788kf" sourceRef="Task_SendDeclineEmail" targetRef="Event_ApplicationDeclined" />
+      <bpmn:sequenceFlow id="Flow_06bmzh1" sourceRef="Task_PublishDeclined" targetRef="Task_SendDeclineEmail" />
+      <bpmn:sequenceFlow id="Flow_0gpwbds" sourceRef="Event_ErrorStart" targetRef="Task_PublishDeclined" />
+      <bpmn:endEvent id="Event_ApplicationDeclined" name="Application Declined">
+        <bpmn:incoming>Flow_1r788kf</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:serviceTask id="Task_SendDeclineEmail" name="Send Decline Email" zeebe:modelerTemplate="io.camunda.connectors.HttpJson.v2" zeebe:modelerTemplateVersion="13" zeebe:modelerTemplateIcon="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTgiIGhlaWdodD0iMTgiIHZpZXdCb3g9IjAgMCAxOCAxOCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTE3LjAzMzUgOC45OTk5N0MxNy4wMzM1IDEzLjQ0NzUgMTMuNDI4MSAxNy4wNTI5IDguOTgwNjUgMTcuMDUyOUM0LjUzMzE2IDE3LjA1MjkgMC45Mjc3NjUgMTMuNDQ3NSAwLjkyNzc2NSA4Ljk5OTk3QzAuOTI3NzY1IDQuNTUyNDggNC41MzMxNiAwLjk0NzA4MyA4Ljk4MDY1IDAuOTQ3MDgzQzEzLjQyODEgMC45NDcwODMgMTcuMDMzNSA0LjU1MjQ4IDE3LjAzMzUgOC45OTk5N1oiIGZpbGw9IiM1MDU1NjIiLz4KPHBhdGggZD0iTTQuOTMxMjYgMTQuMTU3MUw2Ljc4MTA2IDMuNzE0NzFIMTAuMTM3NUMxMS4xOTE3IDMuNzE0NzEgMTEuOTgyNCAzLjk4MzIzIDEyLjUwOTUgNC41MjAyN0MxMy4wNDY1IDUuMDQ3MzYgMTMuMzE1IDUuNzMzNTggMTMuMzE1IDYuNTc4OTJDMTMuMzE1IDcuNDQ0MTQgMTMuMDcxNCA4LjE1NTIyIDEyLjU4NDEgOC43MTIxNUMxMi4xMDY3IDkuMjU5MTMgMTEuNDU1MyA5LjYzNzA1IDEwLjYyOTggOS44NDU5TDEyLjA2MTkgMTQuMTU3MUgxMC4zMzE1TDkuMDMzNjQgMTAuMDI0OUg3LjI0MzUxTDYuNTEyNTQgMTQuMTU3MUg0LjkzMTI2Wk03LjQ5NzExIDguNTkyODFIOS4yNDI0OEM5Ljk5ODMyIDguNTkyODEgMTAuNTkwMSA4LjQyMzc0IDExLjAxNzcgOC4wODU2MUMxMS40NTUzIDcuNzM3NTMgMTEuNjc0MSA3LjI2NTEzIDExLjY3NDEgNi42Njg0MkMxMS42NzQxIDYuMTkxMDYgMTEuNTI0OSA1LjgxODExIDExLjIyNjUgNS41NDk1OUMxMC45MjgyIDUuMjcxMTMgMTAuNDU1OCA1LjEzMTkgOS44MDkzNiA1LjEzMTlIOC4xMDg3NEw3LjQ5NzExIDguNTkyODFaIiBmaWxsPSJ3aGl0ZSIvPgo8L3N2Zz4K">
+        <bpmn:extensionElements>
+          <zeebe:taskDefinition type="io.camunda:http-json:1" retries="3" />
+          <zeebe:ioMapping>
+            <zeebe:input source="bearer" target="authentication.type" />
+            <zeebe:input source="{{secrets.MAILTRAP_API_TOKEN}}" target="authentication.token" />
+            <zeebe:input source="POST" target="method" />
+            <zeebe:input source="https://sandbox.api.mailtrap.io/api/send/4894420" target="url" />
+            <zeebe:input source="={&#34;Content-Type&#34;: &#34;application/json&#34;&#10;}" target="headers" />
+            <zeebe:input source="=false" target="storeResponse" />
+            <zeebe:input source="=false" target="followRedirects" />
+            <zeebe:input source="=20" target="connectionTimeoutInSeconds" />
+            <zeebe:input source="=20" target="readTimeoutInSeconds" />
+            <zeebe:input source="={&#10;&#10;  &#34;from&#34;: { &#34;email&#34;: &#34;onboarding@northbridge-demo.com&#34;, &#34;name&#34;: &#34;Northbridge Bank&#34; },&#10;&#10;  &#34;to&#34;: [ { &#34;email&#34;: email } ],&#10;&#10;  &#34;subject&#34;: &#34;Update on Your Northbridge Account Application&#34;,&#10;&#10;  &#34;html&#34;: &#34;&#60;p&#62;Hi &#34; + applicantName + &#34;,&#60;/p&#62;&#60;p&#62;We&#39;re unable to proceed with your application at this time. Reason: &#34; + declineReason + &#34;&#60;/p&#62;&#34;&#10;&#10;}" target="body" />
+            <zeebe:input source="=false" target="ignoreNullValues" />
+          </zeebe:ioMapping>
+          <zeebe:taskHeaders>
+            <zeebe:header key="elementTemplateVersion" value="13" />
+            <zeebe:header key="elementTemplateId" value="io.camunda.connectors.HttpJson.v2" />
+            <zeebe:header key="retryBackoff" value="PT10S" />
+          </zeebe:taskHeaders>
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_06bmzh1</bpmn:incoming>
+        <bpmn:outgoing>Flow_1r788kf</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:serviceTask id="Task_PublishDeclined" name="Publish Application Declined Event">
+        <bpmn:extensionElements>
+          <zeebe:taskDefinition type="publish-declined" />
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_0gpwbds</bpmn:incoming>
+        <bpmn:outgoing>Flow_06bmzh1</bpmn:outgoing>
+      </bpmn:serviceTask>
+      <bpmn:startEvent id="Event_ErrorStart" name="Start Application Declined">
+        <bpmn:outgoing>Flow_0gpwbds</bpmn:outgoing>
+        <bpmn:errorEventDefinition id="ErrorEventDefinition_13505yx" errorRef="Error_1k0clup" />
+      </bpmn:startEvent>
+    </bpmn:subProcess>
   </bpmn:process>
-  <bpmn:error id="Error_ValidationFailed" name="ValidationFailed" errorCode="VALIDATION_FAILED" />
-  <bpmn:message id="Message_OfferAccepted" name="OfferAccepted">
-    <bpmn:extensionElements>
-      <zeebe:subscription correlationKey="=applicationId" />
-    </bpmn:extensionElements>
-  </bpmn:message>
-  <bpmn:message id="Message_DocumentSigned" name="DocumentSigned">
-    <bpmn:extensionElements>
-      <zeebe:subscription correlationKey="=applicationId" />
-    </bpmn:extensionElements>
-  </bpmn:message>
-  <bpmn:error id="Error_ActivationFailed" name="ActivationFailed" errorCode="ACTIVATION_FAILED" />
   <bpmndi:BPMNDiagram id="BPMNDiagram_1">
-    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="current-account-onboarding">
+    <bpmndi:BPMNPlane id="BPMNPlane_1" bpmnElement="Collaboration_06yc8of">
+      <bpmndi:BPMNShape id="Participant_1cuj6gs_di" bpmnElement="Participant_1cuj6gs" isHorizontal="true">
+        <dc:Bounds x="135" y="105" width="1935" height="1365" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_0q9ki74_di" bpmnElement="Lane_ExceptionHandling" isHorizontal="true">
+        <dc:Bounds x="165" y="1020" width="1905" height="450" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_1oxwtw3_di" bpmnElement="Lane_ComplianceTeam" isHorizontal="true">
+        <dc:Bounds x="165" y="580" width="1905" height="440" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_10f6rtd_di" bpmnElement="Lane_System" isHorizontal="true">
+        <dc:Bounds x="165" y="105" width="1905" height="475" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="StartEvent_1_di" bpmnElement="Event_ApplicationSubmitted">
-        <dc:Bounds x="182" y="212" width="36" height="36" />
+        <dc:Bounds x="217" y="257" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="173" y="255" width="54" height="27" />
+          <dc:Bounds x="208" y="300" width="54" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_ValidateApplication_di" bpmnElement="Task_ValidateApplication">
-        <dc:Bounds x="310" y="190" width="100" height="80" />
+        <dc:Bounds x="345" y="235" width="100" height="80" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="325" y="213" width="70" height="27" />
+          <dc:Bounds x="360" y="258" width="70" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_PublishOffer_di" bpmnElement="Task_PublishOffer">
-        <dc:Bounds x="780" y="190" width="100" height="80" />
+        <dc:Bounds x="815" y="235" width="100" height="80" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="792" y="213" width="76" height="27" />
+          <dc:Bounds x="827" y="258" width="76" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Gateway_11dkhul_di" bpmnElement="Gateway_0ex282m">
-        <dc:Bounds x="1095" y="205" width="50" height="50" />
+      <bpmndi:BPMNShape id="Gateway_11dkhul_di" bpmnElement="Gateway_OfferResponse">
+        <dc:Bounds x="1130" y="250" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1078.5" y="181" width="83" height="14" />
+          <dc:Bounds x="1114" y="226" width="83" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Event_WaitOfferAccepted_di" bpmnElement="Event_WaitOfferAccepted">
-        <dc:Bounds x="1242" y="212" width="36" height="36" />
+        <dc:Bounds x="1277" y="257" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1223" y="182" width="74" height="14" />
+          <dc:Bounds x="1258" y="227" width="74" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Task_PublishDocument_di" bpmnElement="Task_PublishDocument">
-        <dc:Bounds x="1360" y="190" width="100" height="80" />
+        <dc:Bounds x="1395" y="235" width="100" height="80" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1375" y="213" width="70" height="27" />
+          <dc:Bounds x="1410" y="258" width="70" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Gateway_0ol2t8m_di" bpmnElement="Gateway_0xivmcz">
-        <dc:Bounds x="1525" y="205" width="50" height="50" />
+      <bpmndi:BPMNShape id="Gateway_0ol2t8m_di" bpmnElement="Gateway_DocumentResponse">
+        <dc:Bounds x="1560" y="250" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1522" y="168" width="56" height="27" />
+          <dc:Bounds x="1557" y="213" width="56" height="27" />
         </bpmndi:BPMNLabel>
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Event_WaitDocumentSigned_di" bpmnElement="Event_WaitDocumentSigned">
-        <dc:Bounds x="1672" y="212" width="36" height="36" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="1646" y="182" width="88" height="14" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Task_SigningCeremony_di" bpmnElement="Task_SigningCeremony">
-        <dc:Bounds x="1770" y="190" width="100" height="80" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="1784" y="213" width="72" height="27" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Task_ProvisioningApproval_di" bpmnElement="Task_ProvisioningApproval">
-        <dc:Bounds x="2090" y="190" width="100" height="80" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="2102" y="213" width="76" height="27" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Task_ActivateAccount_di" bpmnElement="Task_ActivateAccount">
-        <dc:Bounds x="2430" y="190" width="100" height="80" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="2443" y="213" width="74" height="27" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Task_PublishActivated_di" bpmnElement="Task_PublishActivated">
-        <dc:Bounds x="2620" y="190" width="100" height="80" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="2630" y="213" width="80" height="27" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Event_Success_di" bpmnElement="Event_Success">
-        <dc:Bounds x="2982" y="212" width="36" height="36" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="2971" y="175" width="58" height="27" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Event_OfferTimeout_di" bpmnElement="Event_OfferTimeout">
-        <dc:Bounds x="1102" y="362" width="36" height="36" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="998" y="373" width="94" height="14" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Event_DocumentTimeout_di" bpmnElement="Event_DocumentTimeout">
-        <dc:Bounds x="1532" y="372" width="36" height="36" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="1391" y="376" width="131" height="27" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Task_PublishDeclined_di" bpmnElement="Task_PublishDeclined">
-        <dc:Bounds x="2430" y="440" width="100" height="80" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="2440" y="453" width="80" height="54" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Event_Declined_di" bpmnElement="Event_Declined">
-        <dc:Bounds x="2812" y="462" width="36" height="36" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="2803" y="505" width="54" height="27" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Gateway_1avtep0_di" bpmnElement="Gateway_1avtep0" isMarkerVisible="true">
-        <dc:Bounds x="1935" y="205" width="50" height="50" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="1936" y="168" width="55" height="27" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Gateway_1dbkhuu_di" bpmnElement="Gateway_1dbkhuu" isMarkerVisible="true">
-        <dc:Bounds x="2275" y="205" width="50" height="50" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="2270" y="162" width="60" height="27" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Activity_1qwf5to_di" bpmnElement="Task_SendDeclineEmail">
-        <dc:Bounds x="2620" y="550" width="100" height="80" />
-        <bpmndi:BPMNLabel />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Activity_1mkvosq_di" bpmnElement="Task_SendActivatedEmail">
-        <dc:Bounds x="2800" y="80" width="100" height="80" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Activity_1avjjyz_di" bpmnElement="Activity_EvaluateEligibility">
-        <dc:Bounds x="470" y="190" width="100" height="80" />
+        <dc:Bounds x="505" y="235" width="100" height="80" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Gateway_07vg7tk_di" bpmnElement="Gateway_07vg7tk" isMarkerVisible="true">
-        <dc:Bounds x="635" y="205" width="50" height="50" />
+      <bpmndi:BPMNShape id="Gateway_07vg7tk_di" bpmnElement="Gateway_EligibilityApproved" isMarkerVisible="true">
+        <dc:Bounds x="670" y="250" width="50" height="50" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="633" y="167.5" width="54" height="27" />
+          <dc:Bounds x="668" y="213" width="54" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="BPMNShape_0l26mbn" bpmnElement="Task_SendOfferEmail">
-        <dc:Bounds x="900" y="90" width="100" height="80" />
+        <dc:Bounds x="975" y="235" width="100" height="80" />
         <bpmndi:BPMNLabel />
       </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="BoundaryEvent_ActivationFailed_di" bpmnElement="BoundaryEvent_ActivationFailed">
-        <dc:Bounds x="2462" y="252" width="36" height="36" />
+      <bpmndi:BPMNShape id="Event_OfferTimeout_di" bpmnElement="Event_OfferTimeout">
+        <dc:Bounds x="1137" y="362" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="2489" y="292" width="81" height="14" />
+          <dc:Bounds x="1033" y="373" width="94" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_DocumentTimeout_di" bpmnElement="Event_DocumentTimeout">
+        <dc:Bounds x="1567" y="362" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1604" y="346" width="131" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_0rvzmz3" bpmnElement="Event_TriggerDeclined">
+        <dc:Bounds x="1567" y="452" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1544" y="498" width="81" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_WaitDocumentSigned_di" bpmnElement="Event_WaitDocumentSigned">
+        <dc:Bounds x="1752" y="257" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1726" y="233" width="88" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_SigningCeremony_di" bpmnElement="Task_SigningCeremony">
+        <dc:Bounds x="345" y="700" width="100" height="80" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="359" y="723" width="72" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_1avtep0_di" bpmnElement="Gateway_DocumentReviewed" isMarkerVisible="true">
+        <dc:Bounds x="530" y="715" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="528" y="678" width="55" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ProvisioningApproval_di" bpmnElement="Task_ProvisioningApproval">
+        <dc:Bounds x="645" y="700" width="100" height="80" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="657" y="723" width="76" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_1dbkhuu_di" bpmnElement="Gateway_ProvisioningApproved" isMarkerVisible="true">
+        <dc:Bounds x="840" y="715" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="835" y="665" width="60" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_ActivateAccount_di" bpmnElement="Task_ActivateAccount">
+        <dc:Bounds x="975" y="700" width="100" height="80" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="988" y="723" width="74" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_PublishActivated_di" bpmnElement="Task_PublishActivated">
+        <dc:Bounds x="1120" y="700" width="100" height="80" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1130" y="723" width="80" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_1mkvosq_di" bpmnElement="Task_SendActivatedEmail">
+        <dc:Bounds x="1280" y="700" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_Success_di" bpmnElement="Event_Success">
+        <dc:Bounds x="1567" y="722" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1556" y="685" width="58" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_0fvlfxk_di" bpmnElement="Event_Declined">
+        <dc:Bounds x="1567" y="912" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1544.5" y="888" width="81" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Activity_0zcygdk_di" bpmnElement="Activity_1vuhyuy" isExpanded="true">
+        <dc:Bounds x="370" y="1090" width="510" height="310" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_1hub2ac_di" bpmnElement="Event_ApplicationDeclined">
+        <dc:Bounds x="772" y="1212" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="764" y="1255" width="54" height="27" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_0r8qpyb" bpmnElement="Task_SendDeclineEmail">
+        <dc:Bounds x="630" y="1190" width="100" height="80" />
+        <bpmndi:BPMNLabel />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="BPMNShape_0mt7cee" bpmnElement="Task_PublishDeclined">
+        <dc:Bounds x="490" y="1190" width="100" height="80" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="500" y="1203" width="80" height="54" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_1i3iw7x_di" bpmnElement="Event_ErrorStart">
+        <dc:Bounds x="410" y="1212" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="389" y="1255" width="81" height="40" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Flow_1r788kf_di" bpmnElement="Flow_1r788kf">
+        <di:waypoint x="730" y="1230" />
+        <di:waypoint x="772" y="1230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_06bmzh1_di" bpmnElement="Flow_06bmzh1">
+        <di:waypoint x="590" y="1230" />
+        <di:waypoint x="630" y="1230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0gpwbds_di" bpmnElement="Flow_0gpwbds">
+        <di:waypoint x="446" y="1230" />
+        <di:waypoint x="490" y="1230" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNShape id="BoundaryEvent_ActivationFailed_di" bpmnElement="BoundaryEvent_ActivationFailed">
+        <dc:Bounds x="1007" y="762" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1034" y="802" width="81" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="BoundaryEvent_ProvisioningTimeout_di" bpmnElement="BoundaryEvent_ProvisioningTimeout">
-        <dc:Bounds x="2122" y="252" width="36" height="36" />
+        <dc:Bounds x="677" y="762" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="2145" y="285" width="89" height="40" />
+          <dc:Bounds x="700" y="795" width="89" height="40" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="BoundaryEvent_SigningCeremonyTimeout_di" bpmnElement="BoundaryEvent_SigningCeremonyTimeout">
-        <dc:Bounds x="1802" y="252" width="36" height="36" />
+        <dc:Bounds x="377" y="762" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1819" y="291" width="82" height="27" />
+          <dc:Bounds x="394" y="801" width="82" height="27" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="BoundaryEvent_ValidationFailed_di" bpmnElement="BoundaryEvent_ValidationFailed">
-        <dc:Bounds x="342" y="252" width="36" height="36" />
+        <dc:Bounds x="377" y="297" width="36" height="36" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="320" y="292" width="81" height="14" />
+          <dc:Bounds x="355" y="337" width="81" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="Flow_0ztr1ys_di" bpmnElement="Flow_0ztr1ys">
-        <di:waypoint x="218" y="230" />
-        <di:waypoint x="310" y="230" />
+        <di:waypoint x="253" y="275" />
+        <di:waypoint x="345" y="275" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_1q6sog8_di" bpmnElement="Flow_1q6sog8">
-        <di:waypoint x="410" y="230" />
-        <di:waypoint x="470" y="230" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_0d5ux9b_di" bpmnElement="Flow_0d5ux9b">
-        <di:waypoint x="1145" y="230" />
-        <di:waypoint x="1242" y="230" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_1yufbvf_di" bpmnElement="Flow_1yufbvf">
-        <di:waypoint x="1278" y="230" />
-        <di:waypoint x="1360" y="230" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_0m3jb2o_di" bpmnElement="Flow_0m3jb2o">
-        <di:waypoint x="1460" y="230" />
-        <di:waypoint x="1525" y="230" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_07h62qy_di" bpmnElement="Flow_07h62qy">
-        <di:waypoint x="1575" y="230" />
-        <di:waypoint x="1672" y="230" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_13pi4jm_di" bpmnElement="Flow_13pi4jm">
-        <di:waypoint x="1708" y="230" />
-        <di:waypoint x="1770" y="230" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_0t4xza4_di" bpmnElement="Flow_0t4xza4">
-        <di:waypoint x="1870" y="230" />
-        <di:waypoint x="1935" y="230" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_1bfmf8h_di" bpmnElement="Flow_1bfmf8h">
-        <di:waypoint x="2190" y="230" />
-        <di:waypoint x="2275" y="230" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_1kdqb4h_di" bpmnElement="Flow_1kdqb4h">
-        <di:waypoint x="2530" y="230" />
-        <di:waypoint x="2620" y="230" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_0csqhn1_di" bpmnElement="Flow_0csqhn1">
-        <di:waypoint x="1120" y="255" />
-        <di:waypoint x="1120" y="362" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_0nl12tw_di" bpmnElement="Flow_0nl12tw">
-        <di:waypoint x="1550" y="255" />
-        <di:waypoint x="1550" y="372" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_0tg9uf6_di" bpmnElement="Flow_0tg9uf6">
-        <di:waypoint x="360" y="288" />
-        <di:waypoint x="360" y="480" />
-        <di:waypoint x="2430" y="480" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_0atd9lm_di" bpmnElement="Flow_0atd9lm">
-        <di:waypoint x="1120" y="398" />
-        <di:waypoint x="1120" y="480" />
-        <di:waypoint x="2430" y="480" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_0wvldrk_di" bpmnElement="Flow_0wvldrk">
-        <di:waypoint x="1550" y="408" />
-        <di:waypoint x="1550" y="480" />
-        <di:waypoint x="2430" y="480" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_1dlwxmo_di" bpmnElement="Flow_1dlwxmo">
-        <di:waypoint x="1820" y="288" />
-        <di:waypoint x="1820" y="480" />
-        <di:waypoint x="2430" y="480" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_054g02o_di" bpmnElement="Flow_054g02o">
-        <di:waypoint x="2140" y="288" />
-        <di:waypoint x="2140" y="480" />
-        <di:waypoint x="2430" y="480" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_1ebnzc5_di" bpmnElement="Flow_1ebnzc5">
-        <di:waypoint x="2480" y="288" />
-        <di:waypoint x="2480" y="440" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_0ntjzt7_di" bpmnElement="Flow_0ntjzt7">
-        <di:waypoint x="1985" y="230" />
-        <di:waypoint x="2090" y="230" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="2029" y="212" width="18" height="14" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_11jamru_di" bpmnElement="Flow_11jamru">
-        <di:waypoint x="1960" y="255" />
-        <di:waypoint x="1960" y="480" />
-        <di:waypoint x="2430" y="480" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_1yig9i0_di" bpmnElement="Flow_1yig9i0">
-        <di:waypoint x="2325" y="230" />
-        <di:waypoint x="2430" y="230" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="2369" y="212" width="18" height="14" />
-        </bpmndi:BPMNLabel>
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_1bhw3zg_di" bpmnElement="Flow_1bhw3zg">
-        <di:waypoint x="2300" y="255" />
-        <di:waypoint x="2300" y="480" />
-        <di:waypoint x="2430" y="480" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_0mxs77t_di" bpmnElement="Flow_0mxs77t">
-        <di:waypoint x="570" y="230" />
-        <di:waypoint x="635" y="230" />
+        <di:waypoint x="445" y="275" />
+        <di:waypoint x="505" y="275" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_0ikyj1j_di" bpmnElement="Flow_0ikyj1j">
-        <di:waypoint x="685" y="230" />
-        <di:waypoint x="780" y="230" />
+        <di:waypoint x="720" y="275" />
+        <di:waypoint x="815" y="275" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="724" y="212" width="18" height="14" />
+          <dc:Bounds x="759" y="257" width="18" height="14" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_16ksij9_di" bpmnElement="Flow_16ksij9">
-        <di:waypoint x="660" y="255" />
-        <di:waypoint x="660" y="480" />
-        <di:waypoint x="2430" y="480" />
-      </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_14kii5w_di" bpmnElement="Flow_14kii5w">
-        <di:waypoint x="880" y="230" />
-        <di:waypoint x="1095" y="230" />
+        <di:waypoint x="915" y="275" />
+        <di:waypoint x="975" y="275" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0jxrbef_di" bpmnElement="Flow_0jxrbef">
+        <di:waypoint x="1075" y="275" />
+        <di:waypoint x="1130" y="275" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0d5ux9b_di" bpmnElement="Flow_0d5ux9b">
+        <di:waypoint x="1180" y="275" />
+        <di:waypoint x="1277" y="275" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0csqhn1_di" bpmnElement="Flow_0csqhn1">
+        <di:waypoint x="1155" y="300" />
+        <di:waypoint x="1155" y="362" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1yufbvf_di" bpmnElement="Flow_1yufbvf">
+        <di:waypoint x="1313" y="275" />
+        <di:waypoint x="1395" y="275" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0m3jb2o_di" bpmnElement="Flow_0m3jb2o">
+        <di:waypoint x="1495" y="275" />
+        <di:waypoint x="1560" y="275" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_07h62qy_di" bpmnElement="Flow_07h62qy">
+        <di:waypoint x="1610" y="275" />
+        <di:waypoint x="1752" y="275" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0nl12tw_di" bpmnElement="Flow_0nl12tw">
+        <di:waypoint x="1585" y="300" />
+        <di:waypoint x="1585" y="362" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_13pi4jm_di" bpmnElement="Flow_13pi4jm">
+        <di:waypoint x="1770" y="293" />
+        <di:waypoint x="1770" y="550" />
+        <di:waypoint x="395" y="550" />
+        <di:waypoint x="395" y="700" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0t4xza4_di" bpmnElement="Flow_0t4xza4">
+        <di:waypoint x="445" y="740" />
+        <di:waypoint x="530" y="740" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0ntjzt7_di" bpmnElement="Flow_0ntjzt7">
+        <di:waypoint x="580" y="740" />
+        <di:waypoint x="645" y="740" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="587" y="713" width="45" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1bfmf8h_di" bpmnElement="Flow_1bfmf8h">
+        <di:waypoint x="745" y="740" />
+        <di:waypoint x="840" y="740" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1yig9i0_di" bpmnElement="Flow_1yig9i0">
+        <di:waypoint x="890" y="740" />
+        <di:waypoint x="975" y="740" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="926" y="723" width="18" height="14" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1kdqb4h_di" bpmnElement="Flow_1kdqb4h">
+        <di:waypoint x="1075" y="740" />
+        <di:waypoint x="1120" y="740" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_0dcopey_di" bpmnElement="Flow_0dcopey">
-        <di:waypoint x="2720" y="230" />
-        <di:waypoint x="2982" y="230" />
+        <di:waypoint x="1220" y="740" />
+        <di:waypoint x="1280" y="740" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_1dlu23v_di" bpmnElement="Flow_1dlu23v">
-        <di:waypoint x="2530" y="480" />
-        <di:waypoint x="2812" y="480" />
+      <bpmndi:BPMNEdge id="Flow_1spah2i_di" bpmnElement="Flow_1spah2i">
+        <di:waypoint x="555" y="765" />
+        <di:waypoint x="555" y="930" />
+        <di:waypoint x="1567" y="930" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1e6eghd_di" bpmnElement="Flow_1e6eghd">
+        <di:waypoint x="865" y="765" />
+        <di:waypoint x="865" y="930" />
+        <di:waypoint x="1567" y="930" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0mxs77t_di" bpmnElement="Flow_0mxs77t">
+        <di:waypoint x="605" y="275" />
+        <di:waypoint x="670" y="275" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1cdxkjo_di" bpmnElement="Flow_1cdxkjo">
+        <di:waypoint x="1380" y="740" />
+        <di:waypoint x="1567" y="740" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_09hof45_di" bpmnElement="Flow_09hof45">
+        <di:waypoint x="395" y="798" />
+        <di:waypoint x="395" y="930" />
+        <di:waypoint x="1567" y="930" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0lov5vj_di" bpmnElement="Flow_0lov5vj">
+        <di:waypoint x="695" y="798" />
+        <di:waypoint x="695" y="930" />
+        <di:waypoint x="1567" y="930" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1l1ba52_di" bpmnElement="Flow_1l1ba52">
+        <di:waypoint x="1585" y="398" />
+        <di:waypoint x="1585" y="452" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_01f6dk1_di" bpmnElement="Flow_01f6dk1">
+        <di:waypoint x="1155" y="398" />
+        <di:waypoint x="1155" y="470" />
+        <di:waypoint x="1567" y="470" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0vgit41_di" bpmnElement="Flow_0vgit41">
+        <di:waypoint x="695" y="300" />
+        <di:waypoint x="695" y="470" />
+        <di:waypoint x="1567" y="470" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_0qtlvzw_di" bpmnElement="Flow_0qtlvzw">
+        <di:waypoint x="395" y="333" />
+        <di:waypoint x="395" y="470" />
+        <di:waypoint x="1567" y="470" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_111i3y6_di" bpmnElement="Flow_111i3y6">
+        <di:waypoint x="1025" y="798" />
+        <di:waypoint x="1025" y="930" />
+        <di:waypoint x="1567" y="930" />
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
