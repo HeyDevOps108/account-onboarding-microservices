@@ -12,7 +12,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Listens for application.submitted events and starts a BPMN process instance in Camunda SaaS.
+ * Listens for application.submitted events and starts a BPMN process instance in remote Camunda 8.
  * Accepts messages produced by different services (JSON payloads) and extracts applicationId.
  */
 @Slf4j
@@ -26,7 +26,7 @@ public class ApplicationSubmittedListener {
         this.camundaClient = camundaClient;
     }
 
-    @KafkaListener(topics = "application.submitted", groupId = "onboarding-service", containerFactory = "kafkaListenerContainerFactory")
+    @KafkaListener(topics = "${kafka.topics.application-submitted}", groupId = "${spring.kafka.consumer.group-id}", containerFactory = "kafkaListenerContainerFactory")
     public void onApplicationSubmitted(String payloadJson) {
         if (payloadJson == null) {
             log.warn("Ignoring null application.submitted message");
@@ -38,7 +38,7 @@ public class ApplicationSubmittedListener {
             // payloadJson is raw JSON text; parse to Map
             payload = objectMapper.readValue(payloadJson, Map.class);
         } catch (Exception ex) {
-            log.error("Failed to deserialize application.submitted payload: {}", payloadJson, ex);
+            log.error("Failed to deserialize application.submitted payload ({})", ex.getClass().getSimpleName());
             return;
         }
 
@@ -53,7 +53,7 @@ public class ApplicationSubmittedListener {
         }
 
         if (applicationId == null || applicationId.isBlank()) {
-            log.warn("Ignoring application.submitted event with missing applicationId. Payload: {}", payload);
+            log.warn("Ignoring application.submitted event with missing applicationId");
             return;
         }
 
@@ -79,7 +79,7 @@ public class ApplicationSubmittedListener {
                 try {
                     innerPayload = objectMapper.readValue(payloadRefJson, Map.class);
                 } catch (Exception e) {
-                    log.warn("Failed to parse payloadRef JSON for applicationId={}: {}", applicationId, e.getMessage());
+                    log.warn("Failed to parse payloadRef JSON for application.submitted");
                 }
             }
 
@@ -96,7 +96,7 @@ public class ApplicationSubmittedListener {
                                 int age = Period.between(dobDate, LocalDate.now()).getYears();
                                 variables.put("age", age);
                             } catch (Exception ignore) {
-                                log.debug("Could not parse dob='{}' into LocalDate for applicationId={}", dobStr, applicationId);
+                                log.debug("Invalid date of birth in application.submitted");
                             }
                         }
                     }
@@ -115,7 +115,7 @@ public class ApplicationSubmittedListener {
                         }
                     }
                 } catch (Exception e) {
-                    log.warn("Failed to extract nested payload fields for applicationId={}: {}", applicationId, e.getMessage());
+                    log.warn("Failed to extract nested payload fields for application.submitted");
                 }
             }
 
@@ -128,7 +128,9 @@ public class ApplicationSubmittedListener {
 
             log.info("Started BPMN process for applicationId={}, processInstanceKey={}", applicationId, response.getProcessInstanceKey());
         } catch (Exception ex) {
-            log.error("Failed to start BPMN process for applicationId={}", applicationId, ex);
+            // A timeout may mean the engine already started the workflow. Never blindly replay it.
+            log.error("Camunda start outcome uncertain for applicationId={} error={}. Reconcile before replay.",
+                    applicationId, ex.getClass().getSimpleName());
         }
     }
 }

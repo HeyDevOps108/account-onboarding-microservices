@@ -1,45 +1,65 @@
 spring:
-  config:
-    import: "optional:file:../.env[.properties],optional:file:.env[.properties]"
   application:
     name: onboarding-service
+  lifecycle:
+    timeout-per-shutdown-phase: ${SHUTDOWN_TIMEOUT:45s}
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:10}
+      minimum-idle: ${DB_POOL_MIN_IDLE:1}
+      connection-timeout: ${DB_CONNECTION_TIMEOUT_MS:10000}
+      validation-timeout: ${DB_VALIDATION_TIMEOUT_MS:3000}
+      max-lifetime: ${DB_MAX_LIFETIME_MS:1800000}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+  h2:
+    console:
+      enabled: false
   kafka:
-    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}}
-    producer:
-      key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
-      acks: all
-      retries: 3
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
     consumer:
-      bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}}
-      group-id: onboarding-service-group
-      auto-offset-reset: earliest
-      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      properties:
-        spring.json.trusted.packages: "*"
+      group-id: ${KAFKA_CONSUMER_GROUP_ID:onboarding-service}
+    security:
+      protocol: ${KAFKA_SECURITY_PROTOCOL}
 
 server:
   port: ${SERVER_PORT_ONBOARDING:8083}
-  servlet:
-    context-path: /
+  shutdown: graceful
 
-# ============================================================
-# Camunda 8 SaaS (Zeebe) Configuration
-# ============================================================
+logging:
+  level:
+    root: ${LOG_LEVEL:INFO}
+    # The application reports failures without serializing the record or its key.
+    org.springframework.kafka.support.LoggingProducerListener: "OFF"
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+
+kafka:
+  topics:
+    application-submitted: ${KAFKA_TOPIC_APPLICATION_SUBMITTED:application.submitted}
+    offer-accepted: ${KAFKA_TOPIC_OFFER_ACCEPTED:offer.accepted}
+    document-signed: ${KAFKA_TOPIC_DOCUMENT_SIGNED:document.signed}
+    offer-ready: ${KAFKA_TOPIC_OFFER_READY:offer.ready}
+    document-requested: ${KAFKA_TOPIC_DOCUMENT_REQUESTED:document.requested}
+    application-declined: ${KAFKA_TOPIC_APPLICATION_DECLINED:application.declined}
+    account-activated: ${KAFKA_TOPIC_ACCOUNT_ACTIVATED:account.activated}
+
 camunda:
   client:
-    cloud:
-      cluster-id: ${CAMUNDA_CLUSTER_ID:}
-      region: ${CAMUNDA_REGION:sin-2}
-    auth:
-      client-id: ${CAMUNDA_CLIENT_ID:}
-      client-secret: ${CAMUNDA_CLIENT_SECRET:}
     deployment:
       enabled: ${BPMN_DEPLOYMENT_ENABLED:false}
+    request-timeout: ${CAMUNDA_REQUEST_TIMEOUT:10s}
+    worker:
+      defaults:
+        max-jobs-active: ${CAMUNDA_MAX_JOBS_ACTIVE:32}
+        timeout: ${CAMUNDA_JOB_TIMEOUT:5m}
 
-# ============================================================
-# Process Deployment Configuration
-# ============================================================
 process:
   deployer:
     enabled: ${PROCESS_DEPLOYER_ENABLED:false}
@@ -48,17 +68,55 @@ bpmn:
   resource:
     path: ${BPMN_RESOURCE_PATH:/bpmn/current-account-onboarding.bpmn}
 
-# ============================================================
-# Logging Configuration
-# ============================================================
-logging:
-  level:
-    root: INFO
-    com.northbridge: DEBUG
-    io.camunda.zeebe: INFO
-    org.springframework.kafka: INFO
+---
+spring:
+  config:
+    activate:
+      on-profile: "!saas"
+camunda:
+  client:
+    mode: self-managed
+    grpc-address: ${CAMUNDA_GRPC_ADDRESS}
+    rest-address: ${CAMUNDA_REST_ADDRESS}
+    auth:
+      method: ${CAMUNDA_AUTH_METHOD}
+      username: ${CAMUNDA_USERNAME:}
+      password: ${CAMUNDA_PASSWORD:}
+      client-id: ${CAMUNDA_CLIENT_ID:}
+      client-secret: ${CAMUNDA_CLIENT_SECRET:}
+      token-url: ${CAMUNDA_TOKEN_URL:}
+      audience: ${CAMUNDA_AUDIENCE:}
 
-# CORS allowed origins for frontend (comma separated)
+---
+# Embedded development settings are opt-in. Never enable local for deployed services.
+spring:
+  config:
+    activate:
+      on-profile: local
+    import: "optional:file:../.env[.properties],optional:file:.env[.properties]"
+  datasource:
+    url: ${DB_URL:jdbc:h2:mem:onboardingdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE}
+    username: ${DB_USERNAME:sa}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    security:
+      protocol: ${KAFKA_SECURITY_PROTOCOL:PLAINTEXT}
+
 cors:
   allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:63342}
 
+---
+spring:
+  config:
+    activate:
+      on-profile: "local & !saas"
+camunda:
+  client:
+    grpc-address: ${CAMUNDA_GRPC_ADDRESS:http://localhost:26500}
+    rest-address: ${CAMUNDA_REST_ADDRESS:http://localhost:8080}
+    auth:
+      method: ${CAMUNDA_AUTH_METHOD:none}

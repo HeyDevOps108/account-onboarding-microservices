@@ -11,7 +11,8 @@ import org.springframework.http.MediaType;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
+import java.nio.charset.StandardCharsets;
+import org.springframework.http.ContentDisposition;
 import java.io.IOException;
 
 /**
@@ -23,6 +24,7 @@ import java.io.IOException;
 public class DocumentController {
 
     private final DocumentService documentService;
+    private final DocumentStorage storage;
     private final com.northbridge.document.auth.AuthClient authClient;
     private final com.northbridge.document.client.OfferClient offerClient;
 
@@ -72,20 +74,19 @@ public class DocumentController {
         }
 
         try {
-            Path file = Paths.get(doc.getStorageLocation());
-            if (!Files.exists(file)) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Stored file not found");
-            }
+            Path file = storage.find(doc.getStorageLocation())
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Stored file not found"));
             byte[] bytes = Files.readAllBytes(file);
             String contentType = Files.probeContentType(file);
             if (contentType == null) contentType = MediaType.APPLICATION_OCTET_STREAM_VALUE;
 
             return ResponseEntity.ok()
-                    .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + file.getFileName().toString() + "\"")
+                    .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline()
+                            .filename(file.getFileName().toString(), StandardCharsets.UTF_8).build().toString())
                     .contentType(MediaType.parseMediaType(contentType))
                     .body(bytes);
         } catch (IOException e) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to read file", e);
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to read file");
         }
     }
 

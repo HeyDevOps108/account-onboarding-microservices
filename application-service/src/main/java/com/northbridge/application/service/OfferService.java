@@ -7,6 +7,7 @@ import com.northbridge.common.events.OfferAcceptedEvent;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +22,9 @@ import java.util.Optional;
 @RequiredArgsConstructor
 @Slf4j
 public class OfferService {
+
+    @Value("${kafka.topics.offer-accepted}")
+    private String acceptedTopic;
 
     private final OfferRepository offerRepository;
     private final KafkaTemplate<String, Object> kafkaTemplate;
@@ -44,8 +48,13 @@ public class OfferService {
 
         // include offeredLimit so downstream correlator and Camunda have it available for forms
         OfferAcceptedEvent event = new OfferAcceptedEvent(applicationId, saved.getCustomerId(), saved.getAcceptedAt(), saved.getOfferedLimit());
-        kafkaTemplate.send("offer.accepted", applicationId, event);
-        log.info("Accepted offer for applicationId={} and published offer.accepted event with customerId={}", applicationId, saved.getCustomerId());
+        kafkaTemplate.send(acceptedTopic, applicationId, event).whenComplete((result, failure) -> {
+            if (failure != null) {
+                log.error("Kafka publish failed for topic={} error={}", acceptedTopic, failure.getClass().getSimpleName());
+            } else {
+                log.info("Published offer acceptance for applicationId={}", applicationId);
+            }
+        });
 
         return saved;
     }

@@ -20,7 +20,7 @@ public class DocumentRequestedListener {
     private final DocumentRepository documentRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    @KafkaListener(topics = "document.requested", groupId = "document-service", containerFactory = "kafkaListenerContainerFactory")
+    @KafkaListener(topics = "${kafka.topics.document-requested}", groupId = "${spring.kafka.consumer.group-id}", containerFactory = "kafkaListenerContainerFactory")
     public void onDocumentRequested(String payloadJson) {
         if (payloadJson == null || payloadJson.isBlank()) {
             log.warn("Ignoring null or blank document.requested message");
@@ -31,14 +31,14 @@ public class DocumentRequestedListener {
         try {
             payload = objectMapper.readValue(payloadJson, Map.class);
         } catch (Exception ex) {
-            log.error("Failed to deserialize document.requested payload: {}", payloadJson, ex);
+            log.error("Failed to deserialize document.requested payload ({})", ex.getClass().getSimpleName());
             return;
         }
 
         String applicationId = payload.get("applicationId") == null ? null : String.valueOf(payload.get("applicationId"));
         String documentId = payload.get("documentId") == null ? null : String.valueOf(payload.get("documentId"));
         if (applicationId == null || applicationId.isBlank() || documentId == null || documentId.isBlank()) {
-            log.warn("Ignoring document.requested event with missing applicationId or documentId. Payload: {}", payload);
+            log.warn("Ignoring document.requested event with missing applicationId or documentId");
             return;
         }
 

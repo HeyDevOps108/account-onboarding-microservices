@@ -16,14 +16,12 @@ import java.util.Map;
 @Component
 public class ValidateApplicationWorker {
 
-    @JobWorker(type = "validate-application")
+    @JobWorker(type = "validate-application", autoComplete = false)
     public void validateApplication(JobClient client, ActivatedJob job) {
         Map<String, Object> vars = job.getVariablesAsMap();
         String applicationId = String.valueOf(vars.getOrDefault("applicationId", ""));
         String applicantName = String.valueOf(vars.getOrDefault("applicantName", ""));
         String email = String.valueOf(vars.getOrDefault("email", ""));
-
-        log.info("[ValidateApplicationWorker] processing applicationId={} applicantName={} email={}", applicationId, applicantName, email);
 
         if (applicationId.isBlank() || applicantName.isBlank() || email.isBlank()) {
             throw new BpmnError("VALIDATION_FAILED", "Application validation rejected: missing required fields");

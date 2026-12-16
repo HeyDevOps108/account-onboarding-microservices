@@ -24,7 +24,7 @@ public class KafkaMessageCorrelator {
         this.camundaClient = camundaClient;
     }
 
-    @KafkaListener(topics = "offer.accepted", groupId = "onboarding-service", containerFactory = "kafkaListenerContainerFactory")
+    @KafkaListener(topics = "${kafka.topics.offer-accepted}", groupId = "${spring.kafka.consumer.group-id}", containerFactory = "kafkaListenerContainerFactory")
     public void onOfferAccepted(String payloadJson) {
         if (payloadJson == null || payloadJson.isBlank()) {
             log.warn("Ignoring null or blank offer.accepted message");
@@ -35,7 +35,7 @@ public class KafkaMessageCorrelator {
         try {
             event = objectMapper.readValue(payloadJson, OfferAcceptedEvent.class);
         } catch (Exception ex) {
-            log.error("Failed to deserialize offer.accepted payload: {}", payloadJson, ex);
+            log.error("Failed to deserialize offer.accepted payload ({})", ex.getClass().getSimpleName());
             return;
         }
 
@@ -63,11 +63,12 @@ public class KafkaMessageCorrelator {
                     .join();
         } catch (Exception ex) {
             // Don't rethrow — log and continue so the Kafka listener doesn't retry infinitely
-            log.error("Failed to publish Camunda message for applicationId={}. Will skip this record to avoid blocking.", event.getApplicationId(), ex);
+            log.error("Camunda correlation outcome uncertain for applicationId={} error={}. Reconcile before replay.",
+                    event.getApplicationId(), ex.getClass().getSimpleName());
         }
     }
 
-    @KafkaListener(topics = "document.signed", groupId = "onboarding-service", containerFactory = "kafkaListenerContainerFactory")
+    @KafkaListener(topics = "${kafka.topics.document-signed}", groupId = "${spring.kafka.consumer.group-id}", containerFactory = "kafkaListenerContainerFactory")
     public void onDocumentSigned(String payloadJson) {
         if (payloadJson == null || payloadJson.isBlank()) {
             log.warn("Ignoring null or blank document.signed message");
@@ -78,7 +79,7 @@ public class KafkaMessageCorrelator {
         try {
             event = objectMapper.readValue(payloadJson, DocumentSignedEvent.class);
         } catch (Exception ex) {
-            log.error("Failed to deserialize document.signed payload: {}", payloadJson, ex);
+            log.error("Failed to deserialize document.signed payload ({})", ex.getClass().getSimpleName());
             return;
         }
 
@@ -102,7 +103,8 @@ public class KafkaMessageCorrelator {
                     .send()
                     .join();
         } catch (Exception ex) {
-            log.error("Failed to publish Camunda message for applicationId={}. Will skip this record to avoid blocking.", event.getApplicationId(), ex);
+            log.error("Camunda correlation outcome uncertain for applicationId={} error={}. Reconcile before replay.",
+                    event.getApplicationId(), ex.getClass().getSimpleName());
         }
     }
 }

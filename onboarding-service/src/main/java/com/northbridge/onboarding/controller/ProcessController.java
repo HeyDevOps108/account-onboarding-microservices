@@ -13,7 +13,7 @@ import java.util.Map;
 
 /**
  * Controller for Camunda workflow orchestration.
- * The application-service calls /api/workflows/start to start BPMN process instances.
+ * Manual start is disabled by default. Normal submissions arrive through Kafka.
  */
 @Slf4j
 @RestController
@@ -35,9 +35,6 @@ public class ProcessController {
                 log.warn("Manual workflow start endpoint disabled by configuration");
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", "Manual workflow start API is disabled"));
             }
-
-            log.info("Received workflow start request for applicationId={} customerId={} applicantName={}",
-                    request.getApplicationId(), request.getCustomerId(), request.getApplicantName());
 
         if (request == null || request.getApplicationId() == null || request.getApplicationId().isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("message", "applicationId is required"));
@@ -67,9 +64,9 @@ public class ProcessController {
             body.put("applicationId", request.getApplicationId());
             return ResponseEntity.accepted().body(body);
         } catch (Exception ex) {
-            log.error("Failed to start workflow for applicationId={}", request.getApplicationId(), ex);
+            log.error("Manual workflow start outcome uncertain ({})", ex.getClass().getSimpleName());
             return ResponseEntity.internalServerError().body(Map.of(
-                    "message", "Failed to start workflow: " + ex.getMessage(),
+                    "message", "Failed to start workflow",
                     "applicationId", request.getApplicationId()
             ));
         }

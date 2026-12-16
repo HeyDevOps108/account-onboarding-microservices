@@ -6,6 +6,8 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
@@ -19,14 +21,26 @@ import java.util.Date;
 @Slf4j
 public class JwtUtil {
 
-    @Value("${auth.jwt.secret:changeme-this-is-default-secret-key-not-for-production}")
-    private String jwtSecret;
+    private final SecretKey signingKey;
+    private final long jwtExpirationMs;
 
-    @Value("${auth.jwt.expiration:86400000}")
-    private long jwtExpirationMs;
-
-    private SecretKey getSigningKey() {
-        return Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
+    public JwtUtil(@Value("${auth.jwt.secret}") String secret,
+                   @Value("${auth.jwt.expiration}") long jwtExpirationMs,
+                   Environment environment) {
+        if (jwtExpirationMs <= 0) {
+            throw new IllegalStateException("AUTH_JWT_EXPIRATION must be positive (milliseconds)");
+        }
+        this.jwtExpirationMs = jwtExpirationMs;
+        if (secret.isBlank() && environment.acceptsProfiles(Profiles.of("local"))) {
+            signingKey = Jwts.SIG.HS256.key().build();
+            log.warn("Using an ephemeral local JWT key. Restarting auth invalidates existing sessions.");
+        } else {
+            byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
+            if (secret.isBlank() || secret.startsWith("<") || keyBytes.length < 32) {
+                throw new IllegalStateException("AUTH_JWT_SECRET must contain at least 32 UTF-8 bytes");
+            }
+            signingKey = Keys.hmacShaKeyFor(keyBytes);
+        }
     }
 
     /**
@@ -41,7 +55,7 @@ public class JwtUtil {
                 .claim("userId", userId)
                 .issuedAt(now)
                 .expiration(expiryDate)
-                .signWith(getSigningKey())
+                .signWith(signingKey)
                 .compact();
     }
 
@@ -66,14 +80,10 @@ public class JwtUtil {
      */
     public boolean isTokenValid(String token) {
         try {
-            // Use older parser() API for compatibility with classpath
-            Jwts.parser()
-                    .setSigningKey(getSigningKey())
-                    .build()
-                    .parseClaimsJws(token);
+            getAllClaimsFromToken(token);
             return true;
         } catch (JwtException | IllegalArgumentException e) {
-            log.error("JWT validation failed: {}", e.getMessage());
+            log.debug("JWT rejected ({})", e.getClass().getSimpleName());
             return false;
         }
     }
@@ -83,10 +93,10 @@ public class JwtUtil {
      */
     private Claims getAllClaimsFromToken(String token) {
         return Jwts.parser()
-                .setSigningKey(getSigningKey())
+                .verifyWith(signingKey)
                 .build()
-                .parseClaimsJws(token)
-                .getBody();
+                .parseSignedClaims(token)
+                .getPayload();
     }
 
     /**

@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import java.util.Optional;
 
 /**
- * Deploys the BPMN model from the classpath to Camunda 8 SaaS during startup.
+ * Deploys the BPMN model from the classpath to the selected remote Camunda 8 engine when explicitly enabled.
  */
 @Slf4j
 @Component
@@ -44,12 +44,11 @@ public class ProcessDeployer {
         }
 
         if (camundaClient.isEmpty()) {
-            log.warn("Camunda client not available; cannot deploy BPMN resources.");
-            return;
+            throw new IllegalStateException("PROCESS_DEPLOYER_ENABLED requires an available Camunda client");
         }
 
         String classpathResource = bpmnPath.startsWith("/") ? bpmnPath.substring(1) : bpmnPath;
-        log.info("Deploying BPMN resource '{}' to Camunda 8 SaaS", classpathResource);
+        log.info("Deploying BPMN resource '{}' to Camunda 8", classpathResource);
 
         try {
             var deployCmd = camundaClient.get().newDeployResourceCommand()
@@ -70,12 +69,7 @@ public class ProcessDeployer {
                     String path = p.trim();
                     if (!path.isEmpty()) {
                         String cp = path.startsWith("/") ? path.substring(1) : path;
-                        try {
-                            deployCmd.addResourceFromClasspath(cp);
-                        } catch (Exception rex) {
-                            // Don't fail the entire deployment if a DMN is missing or invalid; log and continue
-                            log.warn("Skipping DMN resource '{}' during deployment: {}", cp, rex.getMessage());
-                        }
+                        deployCmd.addResourceFromClasspath(cp);
                     }
                 }
             }
@@ -83,7 +77,8 @@ public class ProcessDeployer {
             deployCmd.send().join();
             log.info("Successfully deployed resources: BPMN '{}' forms: {} and DMN(s): {}", classpathResource, formPaths, dmnPaths);
         } catch (Exception ex) {
-            log.error("Failed to deploy resources to Camunda 8 SaaS. BPMN: {}, forms: {}, dmns: {}", classpathResource, formPaths, dmnPaths, ex);
+            log.error("Camunda resource deployment failed ({})", ex.getClass().getSimpleName());
+            throw new IllegalStateException("Configured Camunda resource deployment failed. Check the client and classpath resources.");
         }
     }
 }

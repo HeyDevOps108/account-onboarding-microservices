@@ -20,7 +20,7 @@ public class DeclineEventListener {
         this.declineRepository = declineRepository;
     }
 
-    @KafkaListener(topics = "application.declined", groupId = "onboarding-service", containerFactory = "kafkaListenerContainerFactory")
+    @KafkaListener(topics = "${kafka.topics.application-declined}", groupId = "${spring.kafka.consumer.group-id}", containerFactory = "kafkaListenerContainerFactory")
     public void onApplicationDeclined(String payloadJson) {
         try {
             // payload may be JSON serialized ApplicationDeclinedEvent or plain JSON map
@@ -28,7 +28,7 @@ public class DeclineEventListener {
             ApplicationDeclinedEvent event = mapper.readValue(payloadJson, ApplicationDeclinedEvent.class);
 
             if (event.getApplicationId() == null || event.getApplicationId().isBlank()) {
-                log.warn("application.declined received without applicationId: {}", payloadJson);
+                log.warn("application.declined received without applicationId");
                 return;
             }
 
@@ -50,7 +50,7 @@ public class DeclineEventListener {
                     });
 
         } catch (Exception ex) {
-            log.error("Failed to process application.declined payload: {}", payloadJson, ex);
+            log.error("Failed to process application.declined payload ({})", ex.getClass().getSimpleName());
         }
     }
 }

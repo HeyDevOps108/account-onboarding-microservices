@@ -38,9 +38,10 @@ public class BPMNDeploymentTool {
             log.info("========================================");
 
             // Step 1: Validate BPMN file
-            log.info("\n[Step 1] Validating BPMN file: {}", config.bpmnFile);
+            log.info("Validating the selected BPMN file");
             BPMNValidator.BPMNValidationResult validationResult = validateBPMN(config.bpmnFile);
-            log.info("{}", validationResult);
+            log.info("BPMN validation completed with {} errors and {} warnings",
+                    validationResult.errors.size(), validationResult.warnings.size());
 
             if (!validationResult.isValid) {
                 log.error("BPMN validation failed. Cannot proceed with deployment.");
@@ -49,9 +50,6 @@ public class BPMNDeploymentTool {
 
             // Step 2: Deploy to Camunda 8 SaaS
             log.info("\n[Step 2] Deploying BPMN to Camunda 8 SaaS");
-            log.info("  Cluster ID: {}", config.clusterId);
-            log.info("  Region: {}", config.region);
-            log.info("  Client ID: {}***", config.clientId.substring(0, Math.min(10, config.clientId.length())));
 
             deployToCamunda(config);
 
@@ -60,7 +58,7 @@ public class BPMNDeploymentTool {
             log.info("========================================\n");
 
         } catch (Exception e) {
-            log.error("Deployment failed with error:", e);
+            log.error("Deployment failed ({})", e.getClass().getSimpleName());
             System.exit(1);
         }
     }
@@ -125,7 +123,7 @@ public class BPMNDeploymentTool {
 
             // List deployed processes
             Object processes = response.getClass().getMethod("processes").invoke(response);
-            log.info("  Processes deployed: {}", processes);
+            log.info("Process metadata received: {}", processes != null);
 
             // Close the client
             if (camundaClient instanceof AutoCloseable) {
@@ -143,7 +141,7 @@ public class BPMNDeploymentTool {
             log.error("Camunda client API method not found. Possible version mismatch.");
             throw new RuntimeException("Camunda client API error", e);
         } catch (Exception e) {
-            log.error("Failed to deploy BPMN to Camunda:", e);
+            log.error("Camunda request failed ({})", e.getClass().getSimpleName());
             throw e;
         }
     }

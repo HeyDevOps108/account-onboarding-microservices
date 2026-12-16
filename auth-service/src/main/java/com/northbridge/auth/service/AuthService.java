@@ -44,7 +44,7 @@ public class AuthService {
                 .build();
 
         user = userRepository.save(user);
-        log.info("User registered: {}", user.getEmail());
+        log.info("User registration completed");
 
         return mapToProfileResponse(user);
     }
@@ -65,7 +65,7 @@ public class AuthService {
         }
 
         String token = jwtUtil.generateToken(user.getId(), user.getEmail());
-        log.info("User logged in: {}", user.getEmail());
+        log.info("Login successful");
 
         return AuthResponse.builder()
                 .token(token)

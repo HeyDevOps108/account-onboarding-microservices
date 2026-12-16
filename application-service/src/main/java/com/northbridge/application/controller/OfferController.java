@@ -53,7 +53,7 @@ public class OfferController {
             log.warn("Offer accept requested for unknown applicationId={}", applicationId);
             return ResponseEntity.notFound().build();
         } catch (IllegalStateException ex) {
-            log.warn("Rejecting offer acceptance for applicationId={} because offer is not pending", applicationId, ex);
+            log.warn("Rejecting offer acceptance for applicationId={} because offer is not pending", applicationId);
             return ResponseEntity.status(HttpStatus.CONFLICT)
                     .body(Map.of("error", ex.getMessage()));
         } catch (IllegalArgumentException ex) {

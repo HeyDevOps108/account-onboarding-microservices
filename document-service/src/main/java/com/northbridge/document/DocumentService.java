@@ -4,17 +4,15 @@ import com.northbridge.common.events.DocumentSignedEvent;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.multipart.MultipartFile;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.io.IOException;
-import java.util.UUID;
 
 import java.time.Instant;
 import java.util.Optional;
@@ -29,6 +27,11 @@ import java.util.Optional;
 public class DocumentService {
 
     private final DocumentRepository documentRepository;
+    private final DocumentStorage storage;
+
+    @Value("${kafka.topics.document-signed}")
+    private String signedTopic;
+
     private final KafkaTemplate<String, Object> kafkaTemplate;
 
     public Optional<Document> findByApplicationId(String applicationId) {
@@ -54,8 +57,7 @@ public class DocumentService {
 
         Document saved = documentRepository.save(doc);
 
-        log.info("Document signed (metadata) for applicationId={} documentId={} signedBy={} signedAt={}",
-                saved.getApplicationId(), saved.getDocumentId(), saved.getSignedBy(), saved.getSignedAt());
+        log.info("Document signing confirmed for applicationId={}", saved.getApplicationId());
 
         // NOTE: Do NOT publish DocumentSignedEvent here. The event is published when the actual file is uploaded.
         return saved;
@@ -72,29 +74,24 @@ public class DocumentService {
         }
 
         try {
-            Path uploadDir = Paths.get("uploads");
-            Files.createDirectories(uploadDir);
-            String filename = applicationId + "_" + UUID.randomUUID() + "_" + file.getOriginalFilename();
-            Path dest = uploadDir.resolve(filename);
-            // Use stream copy to avoid transferTo platform/temp-file issues
-            try (var in = file.getInputStream()) {
-                Files.copy(in, dest);
-            }
-            doc.setStorageLocation(dest.toAbsolutePath().toString());
+            Path dest = storage.store(applicationId, file);
+            doc.setStorageLocation(dest.toString());
             doc.setStatus(DocumentStatus.UPLOADED);
             Document saved = documentRepository.save(doc);
 
             // Publish DocumentSignedEvent only when the actual file exists
             DocumentSignedEvent event = new DocumentSignedEvent(saved.getApplicationId(), saved.getDocumentId(), saved.getStorageLocation(), saved.getSignedAt());
-            kafkaTemplate.send("document.signed", saved.getApplicationId(), event);
-            log.info("Published document.signed for applicationId={} documentId={}", saved.getApplicationId(), saved.getDocumentId());
-
-            // Log upload event to console with status
-            log.info("Document uploaded for applicationId={} documentId={} status={} storageLocation={}",
-                    saved.getApplicationId(), saved.getDocumentId(), saved.getStatus(), saved.getStorageLocation());
+            kafkaTemplate.send(signedTopic, saved.getApplicationId(), event).whenComplete((result, failure) -> {
+                if (failure != null) {
+                    log.error("Kafka publish failed for topic={} error={}", signedTopic, failure.getClass().getSimpleName());
+                } else {
+                    log.info("Published document signing for applicationId={}", event.getApplicationId());
+                }
+            });
             return saved;
         } catch (IOException e) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to save file", e);
+            log.error("Document storage write failed ({})", e.getClass().getSimpleName());
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to save file");
         }
     }
 }

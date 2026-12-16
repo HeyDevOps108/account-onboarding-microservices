@@ -1,5 +1,9 @@
 package com.northbridge.document;
 
+import com.northbridge.common.config.KafkaClientSettings;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.env.Environment;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.common.serialization.StringDeserializer;
@@ -16,7 +20,7 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.core.ProducerFactory;
 import org.springframework.kafka.support.serializer.JacksonJsonSerializer;
 
-import java.util.HashMap;
+import java.time.Duration;
 import java.util.Map;
 
 /**
@@ -24,37 +28,18 @@ import java.util.Map;
  */
 @Configuration
 @EnableKafka
+@RequiredArgsConstructor
+@Slf4j
 public class KafkaConfig {
 
-    @Value("${spring.kafka.bootstrap-servers:${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}}")
-    private String bootstrapServers;
+    private final Environment environment;
 
-    private String resolveBootstrap(String configured) {
-        if (configured == null || configured.isBlank()) return configured;
-        if (!configured.contains("localhost") && !configured.contains("127.0.0.1")) return configured;
-        try {
-            ProcessBuilder pb = new ProcessBuilder("wsl", "hostname", "-I");
-            pb.redirectErrorStream(true);
-            Process p = pb.start();
-            try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream()))) {
-                String line = r.readLine();
-                if (line == null || line.isBlank()) return configured;
-                String ip = line.trim().split("\\s+")[0];
-                if (ip == null || ip.isBlank()) return configured;
-                String resolved = ip + ":9092";
-                System.out.println("Resolved WSL Kafka bootstrap: " + resolved);
-                return resolved;
-            }
-        } catch (Exception ex) {
-            System.out.println("WSL IP detection failed: " + ex.getMessage());
-            return configured;
-        }
-    }
+    @Value("${spring.lifecycle.timeout-per-shutdown-phase}")
+    private Duration shutdownTimeout;
 
     @Bean
     public ProducerFactory<String, Object> objectProducerFactory(tools.jackson.databind.json.JsonMapper mapper) {
-        Map<String, Object> configProps = new HashMap<>();
-        configProps.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, resolveBootstrap(bootstrapServers));
+        Map<String, Object> configProps = KafkaClientSettings.connectionProperties(environment);
         configProps.put(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class);
         configProps.put(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, JacksonJsonSerializer.class);
         configProps.put(ProducerConfig.ACKS_CONFIG, "all");
@@ -72,13 +57,11 @@ public class KafkaConfig {
 
     @Bean
     public ConsumerFactory<String, String> consumerFactory() {
-        Map<String, Object> props = new HashMap<>();
-        props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, resolveBootstrap(bootstrapServers));
+        Map<String, Object> props = KafkaClientSettings.connectionProperties(environment);
         props.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
         props.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
-        props.put(ConsumerConfig.GROUP_ID_CONFIG, "document-service");
+        props.put(ConsumerConfig.GROUP_ID_CONFIG, KafkaClientSettings.consumerGroup(environment));
         props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
-        props.put("spring.json.trusted.packages", "*");
 
         return new DefaultKafkaConsumerFactory<>(props, new StringDeserializer(), new StringDeserializer());
     }
@@ -87,11 +70,11 @@ public class KafkaConfig {
     public ConcurrentKafkaListenerContainerFactory<String, String> kafkaListenerContainerFactory() {
         ConcurrentKafkaListenerContainerFactory<String, String> factory = new ConcurrentKafkaListenerContainerFactory<>();
         factory.setConsumerFactory(consumerFactory());
+        factory.getContainerProperties().setShutdownTimeout(shutdownTimeout.toMillis());
         factory.getContainerProperties().setPollTimeout(3000);
         org.springframework.kafka.listener.DefaultErrorHandler errorHandler = new org.springframework.kafka.listener.DefaultErrorHandler(
-                (record, ex) -> {
-                    System.err.println("Skipping bad record at " + (record == null ? "unknown" : (record.topic() + "-" + record.partition() + ":" + record.offset())) + " cause=" + ex.getMessage());
-                },
+                (record, ex) -> log.error("Kafka record skipped after retries. topic={} partition={} offset={} error={}",
+                        record.topic(), record.partition(), record.offset(), ex.getClass().getSimpleName()),
                 new org.springframework.util.backoff.FixedBackOff(1000L, 2)
         );
         factory.setCommonErrorHandler(errorHandler);

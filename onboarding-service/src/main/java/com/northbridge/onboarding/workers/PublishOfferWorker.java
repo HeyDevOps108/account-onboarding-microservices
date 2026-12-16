@@ -5,7 +5,7 @@ import io.camunda.client.api.response.ActivatedJob;
 import io.camunda.client.api.worker.JobClient;
 import io.camunda.client.annotation.JobWorker;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -19,17 +19,19 @@ import java.util.HashMap;
 @Component
 public class PublishOfferWorker {
 
-    private final KafkaTemplate<String, Object> kafkaTemplate;
+    private final WorkflowEventPublisher publisher;
+    private final String topic;
 
-    public PublishOfferWorker(KafkaTemplate<String, Object> kafkaTemplate) {
-        this.kafkaTemplate = kafkaTemplate;
+    public PublishOfferWorker(WorkflowEventPublisher publisher, @Value("${kafka.topics.offer-ready}") String topic) {
+        this.publisher = publisher;
+        this.topic = topic;
     }
 
-    @JobWorker(type = "publish-offer")
+    @JobWorker(type = "publish-offer", autoComplete = false)
     public void publishOffer(JobClient client, ActivatedJob job) {
         Map<String, Object> vars = job.getVariablesAsMap();
         String applicationId = String.valueOf(vars.getOrDefault("applicationId", ""));
-        String offerId = "OFFER-" + java.util.UUID.randomUUID();
+        String offerId = WorkflowEventPublisher.jobReference("OFFER", applicationId, job.getKey());
         // Read offeredLimit from process variables (DMN should compute this). Do not hardcode a test default here.
         BigDecimal offeredLimit = null;
 
@@ -46,7 +48,7 @@ public class PublishOfferWorker {
                     Map<?, ?> parsed = mapper.readValue(String.valueOf(eligibilityObj), Map.class);
                     if (parsed.get("offeredLimit") != null) limitObj = parsed.get("offeredLimit");
                 } catch (Exception ex) {
-                    log.debug("Failed to parse eligibilityResult JSON for applicationId={}: {}", applicationId, ex.getMessage());
+                    log.debug("Invalid eligibility result for applicationId={}", applicationId);
                 }
             }
         }
@@ -55,7 +57,7 @@ public class PublishOfferWorker {
             try {
                 offeredLimit = new BigDecimal(String.valueOf(limitObj));
             } catch (Exception ex) {
-                log.warn("Failed to parse offeredLimit from variables: {} — leaving offeredLimit null", limitObj);
+                log.warn("Invalid offeredLimit for applicationId={}", applicationId);
             }
         } else {
             log.warn("No offeredLimit process variable present for applicationId={}; downstream consumers may receive a null limit", applicationId);
@@ -64,9 +66,8 @@ public class PublishOfferWorker {
         String customerId = String.valueOf(vars.getOrDefault("customerId", null));
         if ("null".equals(customerId)) customerId = null;
         OfferReadyEvent event = new OfferReadyEvent(applicationId, offerId, customerId, offeredLimit, java.time.Instant.now());
-        kafkaTemplate.send("offer.ready", applicationId, event);
-
-        log.info("[PublishOfferWorker] published OfferReadyEvent for applicationId={} to topic offer.ready", applicationId);
+        publisher.publish(topic, applicationId, event);
+        log.info("Published workflow event for topic={} applicationId={}", topic, applicationId);
 
         // Build completion variables in a null-safe way (Map.of does not accept null values)
         Map<String, Object> completionVars = new HashMap<>();

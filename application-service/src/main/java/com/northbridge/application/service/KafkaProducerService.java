@@ -5,11 +5,9 @@ import com.northbridge.common.events.ApplicationSubmittedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.core.KafkaTemplate;
-import org.springframework.kafka.support.KafkaHeaders;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.support.SendResult;
 import java.util.concurrent.CompletableFuture;
-import org.springframework.messaging.Message;
-import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -27,14 +25,13 @@ public class KafkaProducerService {
 
     private final KafkaTemplate<String, com.northbridge.common.events.ApplicationSubmittedEvent> kafkaTemplate;
 
-    private static final String TOPIC_NAME = "application.submitted";
+    @Value("${kafka.topics.application-submitted}")
+    private String topic;
 
     /**
      * Send an application event to Kafka
      */
     public void sendApplicationEvent(ApplicationEvent event) {
-        log.info("Sending application event to Kafka topic '{}': {}", TOPIC_NAME, event);
-
         if (event.getTimestamp() == null) {
             event.setTimestamp(LocalDateTime.now());
         }
@@ -56,23 +53,18 @@ public class KafkaProducerService {
                 String payloadJson = mapper.writeValueAsString(event.getPayload());
                 common.setPayloadRef(payloadJson);
             } catch (Exception ex) {
-                log.warn("Failed to serialize payload for applicationId={}: {}", event.getApplicationId(), ex.getMessage());
+                log.warn("Unable to serialize application payload ({})", ex.getClass().getSimpleName());
                 common.setPayloadRef(null);
             }
         } else {
             common.setPayloadRef(null);
         }
 
-        Message<ApplicationSubmittedEvent> message = MessageBuilder
-                .withPayload(common)
-                .setHeader(KafkaHeaders.TOPIC, TOPIC_NAME)
-                .setHeader("kafka_messageKey", event.getApplicationId())
-                .build();
-
-        CompletableFuture<SendResult<String, com.northbridge.common.events.ApplicationSubmittedEvent>> future = this.kafkaTemplate.send(message);
+        CompletableFuture<SendResult<String, ApplicationSubmittedEvent>> future =
+                kafkaTemplate.send(topic, event.getApplicationId(), common);
         future.whenComplete((result, ex) -> {
             if (ex != null) {
-                log.error("Failed to send application event with ID: {}", event.getApplicationId(), ex);
+                log.error("Kafka publish failed for topic={} error={}", topic, ex.getClass().getSimpleName());
             } else if (result != null && result.getRecordMetadata() != null) {
                 log.info("Application event sent successfully with ID: {}. Partition: {}, Offset: {}",
                         event.getApplicationId(),

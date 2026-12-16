@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.client.RestClientException;
 
 /**
  * Application Kafka Test Controller
@@ -36,14 +37,14 @@ public class ApplicationKafkaController {
 
         try {
             kafkaProducerService.sendTestMessage(applicationId, applicantName);
-            log.info("Test message sent successfully: ID={}, Name={}", applicationId, applicantName);
+            log.info("Submitted a Kafka test message");
             return ResponseEntity.ok()
                     .body("Message sent successfully to topic 'application.submitted'. "
                             + "Application ID: " + applicationId);
         } catch (Exception e) {
-            log.error("Error sending test message", e);
+            log.error("Error sending test message ({})", e.getClass().getSimpleName());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error sending message: " + e.getMessage());
+                    .body("Error sending message");
         }
     }
 
@@ -73,13 +74,15 @@ public class ApplicationKafkaController {
             applicationService.createSubmittedApplication(event);
 
             kafkaProducerService.sendApplicationEvent(event);
-            log.info("Application submitted successfully: {} for customerId={}", event.getApplicationId(), event.getCustomerId());
+            log.info("Application submitted successfully: {}", event.getApplicationId());
             return ResponseEntity.status(HttpStatus.ACCEPTED)
                     .body("Application submitted successfully. Application ID: " + event.getApplicationId());
+        } catch (RestClientException ex) {
+            throw ex;
         } catch (Exception e) {
-            log.error("Error submitting application", e);
+            log.error("Error submitting application ({})", e.getClass().getSimpleName());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body("Error submitting application: " + e.getMessage());
+                    .body("Error submitting application");
         }
     }
 
@@ -109,8 +112,10 @@ public class ApplicationKafkaController {
             return ResponseEntity.ok(java.util.Map.of("applicationId", app.getApplicationId(), "status", app.getStatus()));
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Missing or invalid JWT token");
+        } catch (RestClientException ex) {
+            throw ex;
         } catch (Exception ex) {
-            log.error("Error fetching my-application", ex);
+            log.error("Error fetching my-application ({})", ex.getClass().getSimpleName());
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error retrieving application");
         }
     }

@@ -25,20 +25,25 @@ public class ActivateAccountWorker {
 
     private final AccountRepository accountRepository;
 
-    @JobWorker(type = "activate-account")
+    @JobWorker(type = "activate-account", autoComplete = false)
     public void activateAccount(JobClient client, ActivatedJob job) {
         Map<String, Object> vars = job.getVariablesAsMap();
         String applicationId = String.valueOf(vars.getOrDefault("applicationId", ""));
         String accountId = String.valueOf(vars.getOrDefault("accountId", "ACCT-" + java.util.UUID.randomUUID()));
 
-        log.info("[ActivateAccountWorker] activating account for applicationId={} accountId={}", applicationId, accountId);
-
         if (applicationId.isBlank()) {
             throw new BpmnError("ACTIVATION_FAILED", "Activation rejected: missing applicationId");
         }
 
-        // Persist account record
         String customerId = String.valueOf(vars.getOrDefault("customerId", ""));
+        // Camunda may redeliver a job after a committed insert but before completion.
+        var existing = accountRepository.findByApplicationId(applicationId);
+        if (existing.isPresent()) {
+            completeExisting(client, job, existing.get(), customerId);
+            return;
+        }
+
+        // Persist account record
         BigDecimal offeredLimit = null;
         Object offeredObj = vars.get("offeredLimit");
         try {
@@ -46,11 +51,8 @@ public class ActivateAccountWorker {
                 offeredLimit = new BigDecimal(String.valueOf(offeredObj));
             }
         } catch (Exception ex) {
-            log.warn("Failed to parse offeredLimit from variables: {}", offeredObj);
+            log.warn("Invalid offeredLimit for applicationId={}", applicationId);
         }
-
-        // Log the offeredLimit value for debugging — helps verify variable propagation from Camunda
-        log.info("ActivateAccountWorker: offeredObj={} parsedOfferedLimit={}", offeredObj, offeredLimit);
 
         Account account = new Account();
         account.setApplicationId(applicationId);
@@ -62,17 +64,33 @@ public class ActivateAccountWorker {
 
         try {
             accountRepository.save(account);
-            log.info("Persisted account for applicationId={} accountId={}", applicationId, accountId);
+            log.info("Persisted account for applicationId={}", applicationId);
+        } catch (org.springframework.dao.DataIntegrityViolationException conflict) {
+            // A concurrent worker may have won the unique application_id insert.
+            Account saved = accountRepository.findByApplicationId(applicationId)
+                    .orElseThrow(() -> new BpmnError("ACTIVATION_FAILED", "Account persistence conflict"));
+            completeExisting(client, job, saved, customerId);
+            return;
         } catch (Exception ex) {
-            log.error("Failed to persist account for applicationId={} accountId={}", applicationId, accountId, ex);
+            log.error("Account persistence failed for applicationId={} error={}", applicationId, ex.getClass().getSimpleName());
             throw new BpmnError("ACTIVATION_FAILED", "Failed to persist account");
         }
 
+        complete(client, job, accountId);
+    }
+
+    private void completeExisting(JobClient client, ActivatedJob job, Account saved, String customerId) {
+        if (customerId.isBlank() || !customerId.equals(saved.getCustomerId())
+                || !("ACTIVATED".equals(saved.getStatus()) || "ACTIVE".equals(saved.getStatus()))) {
+            throw new BpmnError("ACTIVATION_FAILED", "Conflicting account for application");
+        }
+        complete(client, job, saved.getAccountId());
+    }
+
+    private void complete(JobClient client, ActivatedJob job, String accountId) {
         client.newCompleteCommand(job.getKey())
                 .variables(Map.of("accountActivated", true, "accountId", accountId))
                 .send()
                 .join();
-
-        log.info("[ActivateAccountWorker] completed accountId={} for applicationId={}", accountId, applicationId);
     }
 }

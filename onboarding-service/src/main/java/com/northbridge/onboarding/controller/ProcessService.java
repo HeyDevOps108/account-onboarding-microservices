@@ -37,7 +37,7 @@ public class ProcessService {
         } catch (NoSuchMethodException ignored) {
             // method not present; ignore
         } catch (Exception ex) {
-            log.debug("Failed to invoke {} on {}: {}", methodName, cls.getName(), ex.getMessage());
+            log.debug("Failed to invoke {} on {} ({})", methodName, cls.getName(), ex.getClass().getSimpleName());
         }
     }
 
@@ -126,7 +126,7 @@ public class ProcessService {
             log.warn("No known Camunda publish message API found to correlate message: {}", messageName);
             return false;
         } catch (Exception ex) {
-            log.error("Failed to correlate message name={} applicationId={}", messageName, applicationId, ex);
+            log.error("Failed to correlate message name={} error={}", messageName, ex.getClass().getSimpleName());
             return false;
         }
     }

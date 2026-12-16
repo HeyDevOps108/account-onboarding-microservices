@@ -24,7 +24,7 @@ public class OfferReadyListener {
     private final OfferRepository offerRepository;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    @KafkaListener(topics = "offer.ready", groupId = "application-service", containerFactory = "kafkaListenerContainerFactory")
+    @KafkaListener(topics = "${kafka.topics.offer-ready}", groupId = "${spring.kafka.consumer.group-id}", containerFactory = "kafkaListenerContainerFactory")
     public void onOfferReady(String payloadJson) {
         if (payloadJson == null || payloadJson.isBlank()) {
             log.warn("Ignoring null or blank offer.ready message");
@@ -35,14 +35,14 @@ public class OfferReadyListener {
         try {
             payload = objectMapper.readValue(payloadJson, Map.class);
         } catch (Exception ex) {
-            log.error("Failed to deserialize offer.ready payload: {}", payloadJson, ex);
+            log.error("Failed to deserialize offer.ready payload ({})", ex.getClass().getSimpleName());
             return;
         }
 
         String applicationId = payload.get("applicationId") == null ? null : String.valueOf(payload.get("applicationId"));
         String offerId = payload.get("offerId") == null ? null : String.valueOf(payload.get("offerId"));
         if (applicationId == null || applicationId.isBlank() || offerId == null || offerId.isBlank()) {
-            log.warn("Ignoring offer.ready event with missing applicationId or offerId. Payload: {}", payload);
+            log.warn("Ignoring offer.ready event with missing applicationId or offerId");
             return;
         }
 

@@ -22,12 +22,12 @@ public class AccountActivatedListener {
         this.accountRepository = accountRepository;
     }
 
-    @KafkaListener(topics = "account.activated", groupId = "onboarding-service", containerFactory = "kafkaListenerContainerFactory")
+    @KafkaListener(topics = "${kafka.topics.account-activated}", groupId = "${spring.kafka.consumer.group-id}", containerFactory = "kafkaListenerContainerFactory")
     public void onAccountActivated(String payloadJson) {
         try {
             AccountActivatedEvent event = objectMapper.readValue(payloadJson, AccountActivatedEvent.class);
             if (event.getApplicationId() == null || event.getApplicationId().isBlank()) {
-                log.warn("Received account.activated with missing applicationId: {}", payloadJson);
+                log.warn("Received account.activated with missing applicationId");
                 return;
             }
 
@@ -50,7 +50,7 @@ public class AccountActivatedListener {
                     });
 
         } catch (Exception ex) {
-            log.error("Failed to process account.activated payload: {}", payloadJson, ex);
+            log.error("Failed to process account.activated payload ({})", ex.getClass().getSimpleName());
         }
     }
 }

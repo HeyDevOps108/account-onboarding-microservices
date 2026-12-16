@@ -1,16 +1,23 @@
 spring:
   application:
     name: notification-service
+  lifecycle:
+    timeout-per-shutdown-phase: ${SHUTDOWN_TIMEOUT:45s}
 
 server:
   port: ${SERVER_PORT_NOTIFICATION:8085}
-  servlet:
-    context-path: /
+  shutdown: graceful
 
 logging:
   level:
-    root: INFO
-    com.northbridge: INFO
+    root: ${LOG_LEVEL:INFO}
 
-# Placeholder - will use application-local.yml for local dev
-
+---
+# This scaffold has no entities or database operations. Avoid an implicit H2
+# database outside local development. Revisit when adding a persistence feature.
+spring:
+  config:
+    activate:
+      on-profile: "!local"
+  autoconfigure:
+    exclude: org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration

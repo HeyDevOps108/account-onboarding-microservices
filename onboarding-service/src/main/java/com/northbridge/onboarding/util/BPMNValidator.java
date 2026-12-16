@@ -77,8 +77,9 @@ public class BPMNValidator {
 
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setFeature(XMLConstants.ACCESS_EXTERNAL_DTD, false);
-            factory.setFeature(XMLConstants.ACCESS_EXTERNAL_SCHEMA, false);
+            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
+            factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
+            factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
             factory.setNamespaceAware(true);
 
             DocumentBuilder builder = factory.newDocumentBuilder();
@@ -145,18 +146,18 @@ public class BPMNValidator {
                 metadata.put("Process " + (i + 1) + " Name", processName.isEmpty() ? "(unnamed)" : processName);
                 metadata.put("Process " + (i + 1) + " Executable", isExecutable);
 
-                validateProcess(process, errors, warnings);
+                validateProcess(process, errors, warnings, metadata);
             }
 
         } catch (Exception e) {
             errors.add("Failed to parse BPMN: " + e.getMessage());
-            log.error("BPMN validation failed", e);
+            log.error("BPMN validation failed ({})", e.getClass().getSimpleName());
         }
 
         return new BPMNValidationResult(errors.isEmpty(), errors, warnings, metadata);
     }
 
-    private static void validateProcess(Element process, List<String> errors, List<String> warnings) {
+    private static void validateProcess(Element process, List<String> errors, List<String> warnings, Map<String, Object> metadata) {
         String processId = process.getAttribute("id");
 
         // Check for start events
@@ -187,16 +188,16 @@ public class BPMNValidator {
 
         // Check for tasks
         NodeList tasks = process.getElementsByTagNameNS("http://www.omg.org/spec/BPMN/20100524/MODEL", "serviceTask");
-        metadata(process).put("Service Tasks", tasks.getLength());
+        metadata.put("Service Tasks", tasks.getLength());
 
         NodeList userTasks = process.getElementsByTagNameNS("http://www.omg.org/spec/BPMN/20100524/MODEL", "userTask");
-        metadata(process).put("User Tasks", userTasks.getLength());
+        metadata.put("User Tasks", userTasks.getLength());
 
         // Check for gateways
         NodeList gateways = process.getElementsByTagNameNS("http://www.omg.org/spec/BPMN/20100524/MODEL", "exclusiveGateway");
         NodeList eventGateways = process.getElementsByTagNameNS("http://www.omg.org/spec/BPMN/20100524/MODEL", "eventBasedGateway");
-        metadata(process).put("Exclusive Gateways", gateways.getLength());
-        metadata(process).put("Event-Based Gateways", eventGateways.getLength());
+        metadata.put("Exclusive Gateways", gateways.getLength());
+        metadata.put("Event-Based Gateways", eventGateways.getLength());
 
         // Validate sequence flows
         validateSequenceFlows(process, errors, warnings);
@@ -207,7 +208,7 @@ public class BPMNValidator {
         Map<String, String> elementIds = new HashMap<>();
 
         // Build a map of all element IDs in the process
-        NodeList allElements = process.getChildNodes();
+        NodeList allElements = process.getElementsByTagNameNS("http://www.omg.org/spec/BPMN/20100524/MODEL", "*");
         for (int i = 0; i < allElements.getLength(); i++) {
             if (allElements.item(i) instanceof Element) {
                 Element elem = (Element) allElements.item(i);
@@ -232,8 +233,5 @@ public class BPMNValidator {
         }
     }
 
-    private static Map<String, Object> metadata(Element process) {
-        return new HashMap<>();
-    }
 }
 

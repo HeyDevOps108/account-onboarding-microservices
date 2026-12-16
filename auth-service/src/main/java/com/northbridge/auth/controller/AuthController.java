@@ -4,7 +4,6 @@ import com.northbridge.auth.dto.*;
 import com.northbridge.auth.security.JwtAuthenticationToken;
 import com.northbridge.auth.service.AuthService;
 import jakarta.validation.Valid;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,7 +16,6 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/auth")
-@Slf4j
 public class AuthController {
 
     @Autowired
@@ -28,7 +26,6 @@ public class AuthController {
      */
     @PostMapping("/register")
     public ResponseEntity<UserProfileResponse> register(@Valid @RequestBody RegisterRequest request) {
-        log.info("Register request for email: {}", request.getEmail());
         UserProfileResponse response = authService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -38,7 +35,6 @@ public class AuthController {
      */
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
-        log.info("Login request for email: {}", request.getEmail());
         AuthResponse response = authService.login(request);
         return ResponseEntity.ok(response);
     }
@@ -55,7 +51,6 @@ public class AuthController {
         JwtAuthenticationToken jwtAuth = (JwtAuthenticationToken) authentication;
         Long userId = jwtAuth.getUserId();
 
-        log.info("Getting profile for user ID: {}", userId);
         UserProfileResponse response = authService.getUserProfile(userId);
         return ResponseEntity.ok(response);
     }
